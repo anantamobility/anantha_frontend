@@ -16,12 +16,16 @@ import {
 } from "@/features/shared/components/common";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { emptyToNull } from "@/features/shared/utils/formValues";
-import { listRentals, listRentalDues } from "@/features/rentals/api/rentals.api";
+import {
+  generateRentalDues,
+  listRentals,
+  listRentalDues,
+} from "@/features/rentals/api/rentals.api";
 import { getCollection } from "./api/collections.api";
 import { useCollectionsListQuery } from "./hooks/useCollectionsQuery";
 import { useCollectionMutations } from "./hooks/useCollectionMutations";
 import { getErrorMessage } from "@/features/shared/api/client";
-import { notifyError } from "@/features/shared/utils/notify";
+import { notifyError, notifySuccess } from "@/features/shared/utils/notify";
 
 const EMPTY = {
   rentalId: "",
@@ -54,7 +58,14 @@ export default function CollectionsPage() {
   >([]);
   const [dues, setDues] = useState<RentalDue[]>([]);
   const [duesLoading, setDuesLoading] = useState(false);
+  const [generatingDues, setGeneratingDues] = useState(false);
   const [detail, setDetail] = useState<Collection | null>(null);
+
+  const reloadDues = async (rentalId: string) => {
+    const result = await listRentalDues(rentalId, { page: 1, limit: 100 });
+    setDues(result.dues);
+    return result.dues;
+  };
 
   const listQuery = useCollectionsListQuery(page, 20, search);
   const { createMutation } = useCollectionMutations();
@@ -91,9 +102,11 @@ export default function CollectionsPage() {
       .then((result) => {
         if (!cancelled) setDues(result.dues);
       })
-      .catch((error) =>
-        notifyError(getErrorMessage(error, "Failed to load dues")),
-      )
+      .catch((error) => {
+        if (!cancelled) {
+          notifyError(getErrorMessage(error, "Failed to load dues"));
+        }
+      })
       .finally(() => {
         if (!cancelled) setDuesLoading(false);
       });
@@ -101,6 +114,26 @@ export default function CollectionsPage() {
       cancelled = true;
     };
   }, [form.rentalId]);
+
+  const onGenerateDues = async () => {
+    if (!form.rentalId) return;
+    setGeneratingDues(true);
+    try {
+      const result = await generateRentalDues(form.rentalId);
+      const nextDues = await reloadDues(form.rentalId);
+      notifySuccess(
+        typeof result.generated === "number"
+          ? `Generated ${result.generated} due(s)`
+          : nextDues.length
+            ? `Loaded ${nextDues.length} due(s)`
+            : "No dues to generate for this rental yet",
+      );
+    } catch (error) {
+      notifyError(getErrorMessage(error, "Failed to generate dues"));
+    } finally {
+      setGeneratingDues(false);
+    }
+  };
 
   const columns = useMemo<DataTableColumn<Collection>[]>(
     () => [
@@ -271,6 +304,24 @@ export default function CollectionsPage() {
                     </option>
                   ))}
                 </select>
+                {form.rentalId && !duesLoading && dues.length === 0 ? (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      No dues for this rental yet. Generate dues before recording
+                      a collection.
+                    </p>
+                    <button
+                      type="button"
+                      className="rounded-lg border border-border px-3 py-1.5 text-xs"
+                      onClick={() => {
+                        void onGenerateDues();
+                      }}
+                      disabled={generatingDues}
+                    >
+                      {generatingDues ? "Generating…" : "Generate dues"}
+                    </button>
+                  </div>
+                ) : null}
               </Field>
               <Field label="Amount">
                 <input
