@@ -4,7 +4,8 @@ import type { Client } from "../types";
 
 export async function fetchClients(params: PaginatedListParams = {}) {
   const response = await apiClient.get("/clients", {
-    params: { limit: 200, ...params },
+    // Backend pagination max is 100 (validation/common.ts).
+    params: { limit: 100, ...params },
   });
   return unwrapData<{ clients: Client[]; pagination: PaginationMeta }>(
     response.data,
