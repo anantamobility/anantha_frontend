@@ -18,7 +18,10 @@ import {
 } from "@/features/shared/components/common";
 import { formatMoney } from "@/features/shared/utils/money";
 import { useRbac } from "@/features/shared/hooks/useRbac";
-import { emptyToNull } from "@/features/shared/utils/formValues";
+import {
+  emptyToNull,
+  isValidBusinessCode,
+} from "@/features/shared/utils/formValues";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import { getRateCard } from "./api/ratecards.api";
@@ -190,6 +193,12 @@ export default function RateCardsPage() {
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!editing && form.code.trim() && !isValidBusinessCode(form.code)) {
+      notifyError(
+        "Code may only contain letters, digits, hyphen, and underscore",
+      );
+      return;
+    }
     let terms: Record<string, unknown> | null = null;
     try {
       terms = fieldsToTerms(form.termsFields);

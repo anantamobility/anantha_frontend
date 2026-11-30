@@ -10,6 +10,8 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      // Why: match shared/entities; avoid refetch-on-remount thrash (TanStack Query important defaults).
+      staleTime: 60_000,
     },
   },
 });

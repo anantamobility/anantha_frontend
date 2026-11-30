@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/Icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ananta Ops Desk</title>
+    <!-- Why: warm DNS/TLS to the API host when cross-origin (MDN rel=preconnect). -->
+    <link rel="preconnect" href="%VITE_API_BASE_URL%" crossorigin />
+    <!-- Why: login LCP candidate — reserve fetch early (web.dev LCP / preload). -->
+    <link rel="preload" as="image" href="/ANANTA_Logo-01.svg" />
   </head>
   <body>
     <div id="root"></div>

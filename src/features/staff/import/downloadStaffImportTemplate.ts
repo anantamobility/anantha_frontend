@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import { STAFF_IMPORT_COLUMNS } from "./staffImportColumns";
 import type { StaffImportCommitResponse } from "../api/staffImport.types";
 
@@ -39,7 +38,9 @@ export function downloadStaffImportTemplateCsv(): void {
   triggerDownload(blob, "staff-import-template.csv");
 }
 
-export function downloadStaffImportTemplateXlsx(): void {
+export async function downloadStaffImportTemplateXlsx(): Promise<void> {
+  // Why: defer xlsx until the user requests an Excel template (web.dev reduce unused JS).
+  const XLSX = await import("xlsx");
   const [headers, exampleRow] = buildTemplateRows();
   const worksheet = XLSX.utils.aoa_to_sheet([headers, exampleRow]);
   const workbook = XLSX.utils.book_new();

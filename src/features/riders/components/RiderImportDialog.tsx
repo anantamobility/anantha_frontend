@@ -181,7 +181,9 @@ export function RiderImportDialog({ open, onClose }: RiderImportDialogProps) {
           <button
             type="button"
             className="rounded-lg border border-border px-3 py-2 text-sm"
-            onClick={downloadRiderImportTemplateXlsx}
+            onClick={() => {
+              void downloadRiderImportTemplateXlsx();
+            }}
             disabled={busy}
           >
             Template Excel

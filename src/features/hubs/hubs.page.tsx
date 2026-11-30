@@ -22,6 +22,9 @@ import {
   addressFromUnknown,
   addressPayload,
   emptyToNull,
+  isExactTenDigitPhone,
+  isValidPinCode,
+  optionalFormatError,
   type AddressForm,
 } from "@/features/shared/utils/formValues";
 import { getErrorMessage } from "@/features/shared/api/client";
@@ -123,6 +126,19 @@ export default function HubsPage() {
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (form.contactPhone.trim() && !isExactTenDigitPhone(form.contactPhone)) {
+      notifyError("Phone number must be exactly 10 digits");
+      return;
+    }
+    const pinError = optionalFormatError(
+      "PIN code",
+      form.address.postalCode,
+      isValidPinCode,
+    );
+    if (pinError) {
+      notifyError(pinError);
+      return;
+    }
     const payload = {
       name: form.name.trim(),
       city: form.city.trim(),
@@ -276,6 +292,10 @@ export default function HubsPage() {
                   className={inputClass}
                   value={form.address.postalCode}
                   onChange={(e) => setAddress({ postalCode: e.target.value })}
+                  inputMode="numeric"
+                  maxLength={6}
+                  pattern="[1-9][0-9]{5}"
+                  title="6-digit PIN (not starting with 0)"
                 />
               </Field>
               <Field label="Country">
@@ -296,6 +316,10 @@ export default function HubsPage() {
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, contactPhone: e.target.value }))
                 }
+                inputMode="numeric"
+                maxLength={10}
+                pattern="[0-9]{10}"
+                title="Exactly 10 digits"
               />
             </Field>
             <Field label="Email">

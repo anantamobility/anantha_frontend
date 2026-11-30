@@ -173,7 +173,9 @@ export function vehicleFormToPayload(form: VehicleFormState): VehiclePayload {
     );
 
   return {
-    registrationNumber: form.registrationNumber.trim(),
+    registrationNumber: form.registrationNumber
+      .replace(/[\s-]/g, "")
+      .toUpperCase(),
     hubId: form.hubId || null,
     make: emptyToNull(form.make),
     model: emptyToNull(form.model),

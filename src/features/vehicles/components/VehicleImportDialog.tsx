@@ -173,7 +173,9 @@ export function VehicleImportDialog({
           <button
             type="button"
             className="rounded-lg border border-border px-3 py-2 text-sm"
-            onClick={downloadVehicleImportTemplateXlsx}
+            onClick={() => {
+              void downloadVehicleImportTemplateXlsx();
+            }}
             disabled={busy}
           >
             Template Excel

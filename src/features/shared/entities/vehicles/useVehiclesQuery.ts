@@ -7,12 +7,12 @@ export const vehicleEntityKeys = {
   list: (search?: string) => [...vehicleEntityKeys.all, "list", search ?? ""] as const,
 };
 
-export function useVehiclesQuery(search?: string) {
+export function useVehiclesQuery(search?: string, enabled = true) {
   const { accessToken } = useAuth();
   return useQuery({
     queryKey: vehicleEntityKeys.list(search),
     queryFn: () => fetchVehicles({ page: 1, limit: 100, search: search || undefined }),
-    enabled: !!accessToken,
+    enabled: !!accessToken && enabled,
     staleTime: 60_000,
   });
 }

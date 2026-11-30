@@ -1,0 +1,679 @@
+import { useState } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useDeploymentMutations } from "@/features/deployments/hooks/useDeploymentMutations";
+import type { Hub, Vehicle } from "@/features/shared/entities";
+import {
+  EntityFormDialog,
+  Field,
+  FormActions,
+  FormSection,
+  LoadingSkeleton,
+  StatusBadge,
+  inputClass,
+} from "@/features/shared/components/common";
+import { emptyToNull } from "@/features/shared/utils/formValues";
+import {
+  INITIAL_DEPLOY_IN_FORM,
+  INITIAL_DEPLOY_OUT_FORM,
+  INITIAL_DEPOSIT_FORM,
+  type DeployInFormState,
+  type DeployOutFormState,
+  type DepositFormState,
+} from "../constants";
+import { useRentalDetailQueries } from "../hooks/useRentalDetailQueries";
+import type { useRentalMutations } from "../hooks/useRentalMutations";
+import { activeVehicleLabel, money } from "../utils";
+
+type RentalDetailQueries = ReturnType<typeof useRentalDetailQueries>;
+type RentalMutations = ReturnType<typeof useRentalMutations>;
+type DeploymentMutations = ReturnType<typeof useDeploymentMutations>;
+
+type RentalDetailDialogProps = {
+  detailId: string | null;
+  canWrite: boolean;
+  queries: RentalDetailQueries;
+  hubsQuery: UseQueryResult<{ hubs: Hub[] }>;
+  vehiclesQuery: UseQueryResult<{ vehicles: Vehicle[] }>;
+  generateDuesMutation: RentalMutations["generateDuesMutation"];
+  receiveDepositMutation: RentalMutations["receiveDepositMutation"];
+  refundDepositMutation: RentalMutations["refundDepositMutation"];
+  deployOutMutation: DeploymentMutations["deployOutMutation"];
+  deployInMutation: DeploymentMutations["deployInMutation"];
+  onClose: () => void;
+};
+
+export function RentalDetailDialog({
+  detailId,
+  canWrite,
+  queries,
+  hubsQuery,
+  vehiclesQuery,
+  generateDuesMutation,
+  receiveDepositMutation,
+  refundDepositMutation,
+  deployOutMutation,
+  deployInMutation,
+  onClose,
+}: RentalDetailDialogProps) {
+  const {
+    detailQuery,
+    duesQuery,
+    collectionsQuery,
+    depositQuery,
+    depositLedgerQuery,
+    deploymentsQuery,
+  } = queries;
+
+  const [depositForm, setDepositForm] =
+    useState<DepositFormState>(INITIAL_DEPOSIT_FORM);
+  const [deployOutOpen, setDeployOutOpen] = useState(false);
+  const [deployOutForm, setDeployOutForm] =
+    useState<DeployOutFormState>(INITIAL_DEPLOY_OUT_FORM);
+  const [deployInOpen, setDeployInOpen] = useState(false);
+  const [deployInForm, setDeployInForm] =
+    useState<DeployInFormState>(INITIAL_DEPLOY_IN_FORM);
+
+  const detail = detailQuery.data;
+  const activeAssignment = detail?.assignments?.find(
+    (row) => row.status === "ACTIVE",
+  );
+  const idleVehicles = (vehiclesQuery.data?.vehicles ?? []).filter(
+    (vehicle) => vehicle.status === "IDLE" || !vehicle.status,
+  );
+
+  const submitDeposit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!detailId) return;
+    if (depositForm.mode === "receive") {
+      await receiveDepositMutation.mutateAsync({
+        id: detailId,
+        payload: {
+          amount: depositForm.amount.trim(),
+          paymentMethod: depositForm.paymentMethod,
+          reference: emptyToNull(depositForm.reference),
+          reason: emptyToNull(depositForm.reason),
+        },
+      });
+    } else {
+      await refundDepositMutation.mutateAsync({
+        id: detailId,
+        payload: {
+          amount: depositForm.amount.trim(),
+          reference: emptyToNull(depositForm.reference),
+          reason: emptyToNull(depositForm.reason),
+        },
+      });
+    }
+    setDepositForm((prev) => ({
+      ...prev,
+      amount: "",
+      reference: "",
+      reason: "",
+    }));
+  };
+
+  return (
+    <>
+      <EntityFormDialog
+        open={!!detailId}
+        title={
+          detail
+            ? `Rental ${detail.rentalNumber || detail.id.slice(0, 8)}`
+            : "Rental detail"
+        }
+        onClose={onClose}
+      >
+        {detailQuery.isLoading || !detail ? (
+          <LoadingSkeleton />
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <p>
+                <span className="text-muted-foreground">Status:</span>{" "}
+                <StatusBadge status={detail.status} />
+              </p>
+              <p>
+                <span className="text-muted-foreground">Type:</span>{" "}
+                {detail.rentalType}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Client:</span>{" "}
+                {detail.client?.name || "—"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Rider:</span>{" "}
+                {detail.rider?.fullName || "—"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Hub:</span>{" "}
+                {detail.hub?.name || "—"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Vehicle:</span>{" "}
+                {activeVehicleLabel(detail)}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Start:</span>{" "}
+                {detail.startDate?.slice(0, 10) || "—"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Deposit required:</span>{" "}
+                {money(detail.securityDepositRequired)}
+              </p>
+            </div>
+
+            <FormSection title="Deployments">
+              <div className="mb-3 flex flex-wrap justify-end gap-2">
+                {canWrite && !activeAssignment ? (
+                  <button
+                    type="button"
+                    className="rounded-lg border border-border px-3 py-1.5 text-sm"
+                    onClick={() => {
+                      setDeployOutForm({
+                        vehicleId: "",
+                        outHubId: detail.hubId || "",
+                        reason: "",
+                      });
+                      setDeployOutOpen(true);
+                    }}
+                  >
+                    Deploy out
+                  </button>
+                ) : null}
+                {canWrite && activeAssignment ? (
+                  <button
+                    type="button"
+                    className="rounded-lg border border-border px-3 py-1.5 text-sm"
+                    onClick={() => {
+                      setDeployInForm({
+                        inHubId: detail.hubId || "",
+                        endOdometer: "",
+                        vehicleReturnStatus: "IDLE",
+                      });
+                      setDeployInOpen(true);
+                    }}
+                  >
+                    Deploy in
+                  </button>
+                ) : null}
+              </div>
+              {activeAssignment ? (
+                <p className="mb-2 text-sm">
+                  Active:{" "}
+                  {activeAssignment.vehicle?.registrationNumber ||
+                    activeAssignment.vehicleId}
+                </p>
+              ) : (
+                <p className="mb-2 text-sm text-muted-foreground">
+                  No active vehicle assignment.
+                </p>
+              )}
+              {deploymentsQuery.isLoading ? (
+                <LoadingSkeleton />
+              ) : (deploymentsQuery.data?.deployments ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No deployment history.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-muted-foreground">
+                        <th className="py-2 pr-2">Vehicle</th>
+                        <th className="py-2 pr-2">Start</th>
+                        <th className="py-2 pr-2">End</th>
+                        <th className="py-2 pr-2">Out hub</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(deploymentsQuery.data?.deployments ?? []).map((row) => (
+                        <tr key={row.id} className="border-b border-border/60">
+                          <td className="py-2 pr-2">
+                            {row.vehicle?.registrationNumber || row.vehicleId}
+                          </td>
+                          <td className="py-2 pr-2">
+                            {row.startDate?.slice(0, 10) || "—"}
+                          </td>
+                          <td className="py-2 pr-2">
+                            {row.endDate?.slice(0, 10) || "—"}
+                          </td>
+                          <td className="py-2 pr-2">
+                            {row.outHub?.name || "—"}
+                          </td>
+                          <td className="py-2">
+                            <StatusBadge status={row.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </FormSection>
+
+            <FormSection title="Dues">
+              <div className="mb-3 flex justify-end">
+                {canWrite ? (
+                  <button
+                    type="button"
+                    className="rounded-lg border border-border px-3 py-1.5 text-sm"
+                    onClick={() =>
+                      generateDuesMutation.mutate({ id: detail.id })
+                    }
+                    disabled={generateDuesMutation.isPending}
+                  >
+                    Generate dues
+                  </button>
+                ) : null}
+              </div>
+              {duesQuery.isLoading ? (
+                <LoadingSkeleton />
+              ) : (duesQuery.data?.dues ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">No dues yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-muted-foreground">
+                        <th className="py-2 pr-2">Due date</th>
+                        <th className="py-2 pr-2">Period</th>
+                        <th className="py-2 pr-2">Due</th>
+                        <th className="py-2 pr-2">Collected</th>
+                        <th className="py-2 pr-2">Outstanding</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(duesQuery.data?.dues ?? []).map((due) => (
+                        <tr key={due.id} className="border-b border-border/60">
+                          <td className="py-2 pr-2">
+                            {due.dueDate?.slice(0, 10)}
+                          </td>
+                          <td className="py-2 pr-2">
+                            {due.periodStart?.slice(0, 10)} →{" "}
+                            {due.periodEnd?.slice(0, 10)}
+                          </td>
+                          <td className="py-2 pr-2">{money(due.amountDue)}</td>
+                          <td className="py-2 pr-2">
+                            {money(due.amountCollected)}
+                          </td>
+                          <td className="py-2 pr-2">
+                            {money(due.outstandingAmount)}
+                          </td>
+                          <td className="py-2">
+                            <StatusBadge status={due.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </FormSection>
+
+            <FormSection title="Collections on this rental">
+              {collectionsQuery.isLoading ? (
+                <LoadingSkeleton />
+              ) : (collectionsQuery.data?.collections ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No collections yet.
+                </p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {(collectionsQuery.data?.collections ?? []).map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex justify-between gap-3 border-b border-border/50 pb-2"
+                    >
+                      <span>
+                        {money(row.amount)} · {row.paymentMethod}
+                        {row.referenceNumber
+                          ? ` · ${row.referenceNumber}`
+                          : ""}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {row.receivedAt?.slice(0, 10) || "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </FormSection>
+
+            <FormSection title="Security deposit">
+              {depositQuery.isError ? (
+                <p className="text-sm text-muted-foreground">
+                  No deposit record for this rental.
+                </p>
+              ) : depositQuery.isLoading ? (
+                <LoadingSkeleton />
+              ) : depositQuery.data ? (
+                <div className="space-y-3 text-sm">
+                  <div className="grid grid-cols-2 gap-2">
+                    <p>
+                      Status:{" "}
+                      <StatusBadge
+                        status={depositQuery.data.deposit.status || "UNKNOWN"}
+                      />
+                    </p>
+                    <p>
+                      Required:{" "}
+                      {money(depositQuery.data.deposit.amountRequired)}
+                    </p>
+                    <p>Balance: {money(depositQuery.data.balance)}</p>
+                    <p>
+                      Credits / Debits:{" "}
+                      {money(depositQuery.data.totalCredits)} /{" "}
+                      {money(depositQuery.data.totalDebits)}
+                    </p>
+                  </div>
+                  {canWrite ? (
+                    <form className="space-y-3" onSubmit={submitDeposit}>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field label="Action">
+                          <select
+                            className={inputClass}
+                            value={depositForm.mode}
+                            onChange={(e) =>
+                              setDepositForm((prev) => ({
+                                ...prev,
+                                mode: e.target.value as "receive" | "refund",
+                              }))
+                            }
+                          >
+                            <option value="receive">Receive</option>
+                            <option value="refund">Refund</option>
+                          </select>
+                        </Field>
+                        <Field label="Amount">
+                          <input
+                            className={inputClass}
+                            value={depositForm.amount}
+                            onChange={(e) =>
+                              setDepositForm((prev) => ({
+                                ...prev,
+                                amount: e.target.value,
+                              }))
+                            }
+                            required
+                          />
+                        </Field>
+                        {depositForm.mode === "receive" ? (
+                          <Field label="Payment method">
+                            <select
+                              className={inputClass}
+                              value={depositForm.paymentMethod}
+                              onChange={(e) =>
+                                setDepositForm((prev) => ({
+                                  ...prev,
+                                  paymentMethod: e.target
+                                    .value as typeof prev.paymentMethod,
+                                }))
+                              }
+                            >
+                              <option value="CASH">Cash</option>
+                              <option value="UPI">UPI</option>
+                              <option value="CARD">Card</option>
+                              <option value="BANK_TRANSFER">Bank transfer</option>
+                              <option value="CHEQUE">Cheque</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </Field>
+                        ) : null}
+                        <Field label="Reference">
+                          <input
+                            className={inputClass}
+                            value={depositForm.reference}
+                            onChange={(e) =>
+                              setDepositForm((prev) => ({
+                                ...prev,
+                                reference: e.target.value,
+                              }))
+                            }
+                          />
+                        </Field>
+                      </div>
+                      <Field label="Reason">
+                        <input
+                          className={inputClass}
+                          value={depositForm.reason}
+                          onChange={(e) =>
+                            setDepositForm((prev) => ({
+                              ...prev,
+                              reason: e.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60"
+                          disabled={
+                            receiveDepositMutation.isPending ||
+                            refundDepositMutation.isPending
+                          }
+                        >
+                          {depositForm.mode === "receive"
+                            ? "Receive deposit"
+                            : "Refund deposit"}
+                        </button>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  <div className="pt-2">
+                    <p className="mb-2 text-sm font-medium">Deposit ledger</p>
+                    {depositLedgerQuery.isLoading ? (
+                      <LoadingSkeleton />
+                    ) : (depositLedgerQuery.data?.transactions ?? []).length ===
+                      0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No deposit movements yet.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2 text-sm">
+                        {(depositLedgerQuery.data?.transactions ?? []).map(
+                          (tx) => (
+                            <li
+                              key={tx.id}
+                              className="flex justify-between gap-3 border-b border-border/50 pb-2"
+                            >
+                              <span>
+                                {tx.type} · {tx.direction} · {money(tx.amount)}
+                                {tx.reference ? ` · ${tx.reference}` : ""}
+                              </span>
+                              <span className="text-muted-foreground">
+                                {tx.createdAt?.slice(0, 10) || "—"}
+                              </span>
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </FormSection>
+          </div>
+        )}
+      </EntityFormDialog>
+
+      <EntityFormDialog
+        open={deployOutOpen}
+        title="Deploy vehicle out"
+        onClose={() => setDeployOutOpen(false)}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!detail) return;
+            try {
+              await deployOutMutation.mutateAsync({
+                rentalId: detail.id,
+                vehicleId: deployOutForm.vehicleId,
+                outHubId: deployOutForm.outHubId,
+                reason: deployOutForm.reason.trim() || undefined,
+              });
+              setDeployOutOpen(false);
+            } catch {
+              // mutation notifies
+            }
+          }}
+        >
+          <Field label="Vehicle">
+            <select
+              className={inputClass}
+              value={deployOutForm.vehicleId}
+              onChange={(e) =>
+                setDeployOutForm((prev) => ({
+                  ...prev,
+                  vehicleId: e.target.value,
+                }))
+              }
+              required
+            >
+              <option value="">Select vehicle</option>
+              {idleVehicles.map((vehicle) => (
+                <option key={vehicle.id} value={vehicle.id}>
+                  {vehicle.registrationNumber}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Out hub">
+            <select
+              className={inputClass}
+              value={deployOutForm.outHubId}
+              onChange={(e) =>
+                setDeployOutForm((prev) => ({
+                  ...prev,
+                  outHubId: e.target.value,
+                }))
+              }
+              required
+            >
+              <option value="">Select hub</option>
+              {(hubsQuery.data?.hubs ?? []).map((hub) => (
+                <option key={hub.id} value={hub.id}>
+                  {hub.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Reason">
+            <input
+              className={inputClass}
+              value={deployOutForm.reason}
+              onChange={(e) =>
+                setDeployOutForm((prev) => ({
+                  ...prev,
+                  reason: e.target.value,
+                }))
+              }
+            />
+          </Field>
+          <div className="flex justify-end">
+            <FormActions
+              onCancel={() => setDeployOutOpen(false)}
+              loading={deployOutMutation.isPending}
+              submitLabel="Deploy out"
+            />
+          </div>
+        </form>
+      </EntityFormDialog>
+
+      <EntityFormDialog
+        open={deployInOpen}
+        title="Deploy vehicle in"
+        onClose={() => setDeployInOpen(false)}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!detail || !activeAssignment) return;
+            try {
+              await deployInMutation.mutateAsync({
+                id: activeAssignment.id,
+                rentalId: detail.id,
+                payload: {
+                  inHubId: deployInForm.inHubId,
+                  endOdometer: deployInForm.endOdometer.trim()
+                    ? Number.parseInt(deployInForm.endOdometer, 10)
+                    : undefined,
+                  vehicleReturnStatus: deployInForm.vehicleReturnStatus,
+                },
+              });
+              setDeployInOpen(false);
+            } catch {
+              // mutation notifies
+            }
+          }}
+        >
+          <Field label="In hub">
+            <select
+              className={inputClass}
+              value={deployInForm.inHubId}
+              onChange={(e) =>
+                setDeployInForm((prev) => ({
+                  ...prev,
+                  inHubId: e.target.value,
+                }))
+              }
+              required
+            >
+              <option value="">Select hub</option>
+              {(hubsQuery.data?.hubs ?? []).map((hub) => (
+                <option key={hub.id} value={hub.id}>
+                  {hub.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="End odometer">
+            <input
+              type="number"
+              min={0}
+              className={inputClass}
+              value={deployInForm.endOdometer}
+              onChange={(e) =>
+                setDeployInForm((prev) => ({
+                  ...prev,
+                  endOdometer: e.target.value,
+                }))
+              }
+            />
+          </Field>
+          <Field label="Vehicle return status">
+            <select
+              className={inputClass}
+              value={deployInForm.vehicleReturnStatus}
+              onChange={(e) =>
+                setDeployInForm((prev) => ({
+                  ...prev,
+                  vehicleReturnStatus: e.target
+                    .value as typeof prev.vehicleReturnStatus,
+                }))
+              }
+            >
+              <option value="IDLE">IDLE</option>
+              <option value="IN_SERVICE">IN_SERVICE</option>
+              <option value="UNDER_REPAIR">UNDER_REPAIR</option>
+              <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
+            </select>
+          </Field>
+          <div className="flex justify-end">
+            <FormActions
+              onCancel={() => setDeployInOpen(false)}
+              loading={deployInMutation.isPending}
+              submitLabel="Deploy in"
+            />
+          </div>
+        </form>
+      </EntityFormDialog>
+    </>
+  );
+}

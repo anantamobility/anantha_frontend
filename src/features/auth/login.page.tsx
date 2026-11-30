@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { loginRequest } from "./api/auth.api";
 import { useAuth } from "@/features/shared/context/authContext";
 import { getErrorMessage } from "@/features/shared/api/client";
+import { isExactTenDigitPhone } from "@/features/shared/utils/formValues";
 import { notifyError, notifySuccess } from "@/features/shared/utils/notify";
 
 export default function LoginPage() {
@@ -14,6 +15,10 @@ export default function LoginPage() {
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!isExactTenDigitPhone(phone)) {
+      notifyError("Phone number must be exactly 10 digits");
+      return;
+    }
     setLoading(true);
     try {
       const result = await loginRequest(phone.trim(), password);
@@ -36,6 +41,10 @@ export default function LoginPage() {
           onChange={(e) => setPhone(e.target.value)}
           className="h-10 w-full rounded-lg border border-border px-3"
           autoComplete="username"
+          inputMode="numeric"
+          maxLength={10}
+          pattern="[0-9]{10}"
+          title="Exactly 10 digits"
           required
         />
       </label>

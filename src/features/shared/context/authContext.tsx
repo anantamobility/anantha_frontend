@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,6 +22,7 @@ type AuthContextValue = {
   accessToken: string | null;
   user: AuthUser | null;
   isAuthenticated: boolean;
+  /** Kept for API stability; sync restore means this stays false after first paint. */
   isBootstrapping: boolean;
   setSession: (token: string, user: AuthUser) => void;
   clearSession: () => void;
@@ -49,8 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     stored?.accessToken ?? null,
   );
   const [user, setUser] = useState<AuthUser | null>(stored?.user ?? null);
-  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  // Why: session restore is sync — avoid a one-frame Loading shell (web.dev LCP).
+  const [isBootstrapping] = useState(false);
   const tokenRef = useRef<string | null>(stored?.accessToken ?? null);
+  const clearSessionRef = useRef<() => void>(() => {});
 
   const setAccessToken = useCallback((token: string | null) => {
     tokenRef.current = token;
@@ -74,7 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  useEffect(() => {
+  // Why: wire axios auth before paint so children can fetch without a bootstrap gate (web.dev LCP).
+  useLayoutEffect(() => {
+    clearSessionRef.current = clearSession;
     setApiAuthHandlers({
       getAccessToken: () => tokenRef.current,
       setAccessToken: (token) => {
@@ -94,13 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       onAuthFailure: () => {
-        clearSession();
+        clearSessionRef.current();
         if (window.location.pathname !== "/login") {
           window.location.assign("/login");
         }
       },
     });
-    setIsBootstrapping(false);
   }, [clearSession, setAccessToken]);
 
   const value = useMemo<AuthContextValue>(

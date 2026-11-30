@@ -20,6 +20,8 @@ export function setApiAuthHandlers(next: TokenHandlers) {
 export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
   withCredentials: true,
+  // Why: hung requests inflate perceived INP; 30s matches typical ops API SLA.
+  timeout: 30_000,
   headers: { "Content-Type": "application/json" },
 });
 

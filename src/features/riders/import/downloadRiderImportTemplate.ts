@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import { RIDER_IMPORT_COLUMNS } from "./riderImportColumns";
 import type { RiderImportCommitResponse } from "../api/riderImport.types";
 
@@ -39,7 +38,9 @@ export function downloadRiderImportTemplateCsv(): void {
   triggerDownload(blob, "riders-import-template.csv");
 }
 
-export function downloadRiderImportTemplateXlsx(): void {
+export async function downloadRiderImportTemplateXlsx(): Promise<void> {
+  // Why: defer xlsx until the user requests an Excel template (web.dev reduce unused JS).
+  const XLSX = await import("xlsx");
   const [headers, exampleRow] = buildTemplateRows();
   const worksheet = XLSX.utils.aoa_to_sheet([headers, exampleRow]);
   const workbook = XLSX.utils.book_new();

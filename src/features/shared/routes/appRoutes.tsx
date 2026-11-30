@@ -1,21 +1,39 @@
+/**
+ * Route graph guardrails (CWV):
+ * - Do NOT statically import protected feature pages here — use lazy(() => import("…page")).
+ * - Do NOT add top-level `import "xlsx"` / papaparse — keep dynamic import() inside import/*.
+ * - Login + layouts stay eager (critical path).
+ */
+import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { LoginPage } from "@/features/auth";
-import { HubsPage } from "@/features/hubs";
-import { VehiclesPage } from "@/features/vehicles";
-import { RidersPage } from "@/features/riders";
-import { ClientsPage } from "@/features/clients";
-import { RateCardsPage } from "@/features/ratecards";
-import { StaffPage } from "@/features/staff";
-import { RentalsPage } from "@/features/rentals";
-import { CollectionsPage } from "@/features/collections";
-import { LedgerPage } from "@/features/ledger";
-import { PayStatementsPage } from "@/features/pay-statements";
-import { RolesPage } from "@/features/pbac";
-import { AuditLogsPage } from "@/features/audit-logs";
 import AppLayout from "@/features/shared/layouts/appLayout";
 import AuthLayout from "@/features/shared/layouts/authLayout";
 import ProtectedRoute from "@/features/shared/routes/protectedRoute";
 import PublicRoute from "@/features/shared/routes/publicRoute";
+import { RouteFallback } from "@/features/shared/routes/routeLazy";
+
+// Why: Vite emits per-route chunks; login stays in the critical path (web.dev LCP / Vite dynamic import).
+const HubsPage = lazy(() => import("@/features/hubs/hubs.page"));
+const VehiclesPage = lazy(() => import("@/features/vehicles/vehicles.page"));
+const RidersPage = lazy(() => import("@/features/riders/riders.page"));
+const ClientsPage = lazy(() => import("@/features/clients/clients.page"));
+const RateCardsPage = lazy(() => import("@/features/ratecards/ratecards.page"));
+const StaffPage = lazy(() => import("@/features/staff/staff.page"));
+const RentalsPage = lazy(() => import("@/features/rentals/rentals.page"));
+const CollectionsPage = lazy(
+  () => import("@/features/collections/collections.page"),
+);
+const LedgerPage = lazy(() => import("@/features/ledger/ledger.page"));
+const PayStatementsPage = lazy(
+  () => import("@/features/pay-statements/payStatements.page"),
+);
+const RolesPage = lazy(() => import("@/features/pbac/roles.page"));
+const AuditLogsPage = lazy(() => import("@/features/audit-logs/auditLogs.page"));
+
+function LazyPage({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
 
 export default function AppRoutes() {
   return (
@@ -29,18 +47,102 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Navigate to="/hubs" replace />} />
-          <Route path="/hubs" element={<HubsPage />} />
-          <Route path="/vehicles" element={<VehiclesPage />} />
-          <Route path="/riders" element={<RidersPage />} />
-          <Route path="/clients" element={<ClientsPage />} />
-          <Route path="/ratecards" element={<RateCardsPage />} />
-          <Route path="/staff" element={<StaffPage />} />
-          <Route path="/rentals" element={<RentalsPage />} />
-          <Route path="/collections" element={<CollectionsPage />} />
-          <Route path="/ledger" element={<LedgerPage />} />
-          <Route path="/pay-statements" element={<PayStatementsPage />} />
-          <Route path="/roles" element={<RolesPage />} />
-          <Route path="/audit-logs" element={<AuditLogsPage />} />
+          <Route
+            path="/hubs"
+            element={
+              <LazyPage>
+                <HubsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/vehicles"
+            element={
+              <LazyPage>
+                <VehiclesPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/riders"
+            element={
+              <LazyPage>
+                <RidersPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/clients"
+            element={
+              <LazyPage>
+                <ClientsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/ratecards"
+            element={
+              <LazyPage>
+                <RateCardsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/staff"
+            element={
+              <LazyPage>
+                <StaffPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/rentals"
+            element={
+              <LazyPage>
+                <RentalsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/collections"
+            element={
+              <LazyPage>
+                <CollectionsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/ledger"
+            element={
+              <LazyPage>
+                <LedgerPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/pay-statements"
+            element={
+              <LazyPage>
+                <PayStatementsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/roles"
+            element={
+              <LazyPage>
+                <RolesPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/audit-logs"
+            element={
+              <LazyPage>
+                <AuditLogsPage />
+              </LazyPage>
+            }
+          />
         </Route>
       </Route>
 

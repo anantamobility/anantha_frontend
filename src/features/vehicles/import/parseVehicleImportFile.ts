@@ -1,11 +1,12 @@
-import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import {
   getVehicleImportCoerceMap,
   getVehicleImportHeaderMap,
 } from "./vehicleImportColumns";
 
-export type VehicleImportParsedRow = Record<string, string | number | boolean | null>;
+export type VehicleImportParsedRow = Record<
+  string,
+  string | number | boolean | null
+>;
 
 function coerceValue(
   field: string,
@@ -77,6 +78,8 @@ export async function parseVehicleImportFile(
   const ext = file.name.split(".").pop()?.toLowerCase();
 
   if (ext === "csv") {
+    // Why: papaparse stays off the critical path until Import runs (web.dev reduce unused JS).
+    const Papa = (await import("papaparse")).default;
     const text = await file.text();
     const parsed = Papa.parse<Record<string, unknown>>(text, {
       header: true,
@@ -94,6 +97,8 @@ export async function parseVehicleImportFile(
   }
 
   if (ext === "xlsx" || ext === "xls") {
+    // Why: xlsx must not sit on the critical path (web.dev reduce unused JS / Vite dynamic import).
+    const XLSX = await import("xlsx");
     const buffer = await file.arrayBuffer();
     const workbook = XLSX.read(buffer, { type: "array" });
     const sheetName = workbook.SheetNames[0];

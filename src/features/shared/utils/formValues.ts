@@ -3,6 +3,57 @@ export function emptyToNull(value: string): string | null {
   return trimmed ? trimmed : null;
 }
 
+/** Indian mobile: exactly 10 digits, no country code. */
+export function isExactTenDigitPhone(value: string): boolean {
+  return /^[0-9]{10}$/.test(value.trim());
+}
+
+export function isExactAadhaar(value: string): boolean {
+  return /^[0-9]{12}$/.test(value.trim());
+}
+
+export function isValidPan(value: string): boolean {
+  return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value.trim().toUpperCase());
+}
+
+export function isValidIfsc(value: string): boolean {
+  return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value.trim().toUpperCase());
+}
+
+export function isValidBankAccount(value: string): boolean {
+  return /^[0-9]{9,18}$/.test(value.trim());
+}
+
+export function isValidPinCode(value: string): boolean {
+  return /^[1-9][0-9]{5}$/.test(value.trim());
+}
+
+export function normalizeVehicleRegistration(value: string): string {
+  return value.replace(/[\s-]/g, "").toUpperCase();
+}
+
+export function isValidVehicleRegistration(value: string): boolean {
+  return /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(
+    normalizeVehicleRegistration(value),
+  );
+}
+
+/** Optional business codes: letters, digits, hyphen, underscore. */
+export function isValidBusinessCode(value: string): boolean {
+  return /^[A-Za-z0-9_-]+$/.test(value.trim());
+}
+
+/** Returns an error message if optional value is present but invalid; else null. */
+export function optionalFormatError(
+  label: string,
+  value: string,
+  isValid: (v: string) => boolean,
+): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return isValid(trimmed) ? null : `Invalid ${label}`;
+}
+
 export function emptyToNumber(value: string): number | null {
   const trimmed = value.trim();
   if (!trimmed) return null;

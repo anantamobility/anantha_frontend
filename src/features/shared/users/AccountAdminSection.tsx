@@ -7,7 +7,10 @@ import {
   FormSection,
   inputClass,
 } from "@/features/shared/components/common";
-import { emptyToNull } from "@/features/shared/utils/formValues";
+import {
+  emptyToNull,
+  isExactTenDigitPhone,
+} from "@/features/shared/utils/formValues";
 import { notifyError } from "@/features/shared/utils/notify";
 import { useUserAccountMutations } from "./useUserAccountMutations";
 import type { AccountStatus, LinkedUserAccount } from "./users.api";
@@ -74,6 +77,10 @@ export function AccountAdminSection({
               className={inputClass}
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
+              inputMode="numeric"
+              maxLength={10}
+              pattern="[0-9]{10}"
+              title="Exactly 10 digits"
             />
           </Field>
           <Field label="Email">
@@ -93,6 +100,10 @@ export function AccountAdminSection({
             onClick={async () => {
               if (!phoneNumber.trim()) {
                 notifyError("Phone number is required");
+                return;
+              }
+              if (!isExactTenDigitPhone(phoneNumber)) {
+                notifyError("Phone number must be exactly 10 digits");
                 return;
               }
               try {

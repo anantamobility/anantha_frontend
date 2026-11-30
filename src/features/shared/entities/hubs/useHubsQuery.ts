@@ -7,12 +7,12 @@ export const hubEntityKeys = {
   list: (search?: string) => [...hubEntityKeys.all, "list", search ?? ""] as const,
 };
 
-export function useHubsQuery(search?: string) {
+export function useHubsQuery(search?: string, enabled = true) {
   const { accessToken } = useAuth();
   return useQuery({
     queryKey: hubEntityKeys.list(search),
     queryFn: () => fetchHubs({ page: 1, limit: 200, search: search || undefined }),
-    enabled: !!accessToken,
+    enabled: !!accessToken && enabled,
     staleTime: 60_000,
   });
 }

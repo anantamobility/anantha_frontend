@@ -172,7 +172,9 @@ export function StaffImportDialog({ open, onClose }: StaffImportDialogProps) {
           <button
             type="button"
             className="rounded-lg border border-border px-3 py-2 text-sm"
-            onClick={downloadStaffImportTemplateXlsx}
+            onClick={() => {
+              void downloadStaffImportTemplateXlsx();
+            }}
             disabled={busy}
           >
             Template Excel
