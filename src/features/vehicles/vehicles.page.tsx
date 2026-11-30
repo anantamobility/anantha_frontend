@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Vehicle } from "@/features/shared/entities";
 import { useHubsQuery } from "@/features/shared/entities";
 import { ConfirmDialog } from "@/features/shared/components/common";
@@ -40,6 +40,12 @@ export default function VehiclesPage() {
   const vehicles = listQuery.data?.vehicles ?? [];
   const pagination = listQuery.data?.pagination;
   const hubs = hubsQuery.data?.hubs ?? [];
+
+  // Why: form can open without remounting the page; refresh hubs so DB/UI creates appear (TanStack refetch).
+  useEffect(() => {
+    if (!formOpen) return;
+    void hubsQuery.refetch();
+  }, [formOpen, hubsQuery.refetch]);
 
   const setField = <K extends keyof VehicleFormState>(
     key: K,

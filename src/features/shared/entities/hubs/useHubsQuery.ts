@@ -14,5 +14,8 @@ export function useHubsQuery(search?: string, enabled = true) {
     queryFn: () => fetchHubs({ page: 1, limit: 200, search: search || undefined }),
     enabled: !!accessToken && enabled,
     staleTime: 60_000,
+    // Why: dropdowns must pick up hubs created after an earlier visit; global staleTime
+    // alone would keep serving the old list (TanStack Query refetchOnMount).
+    refetchOnMount: "always",
   });
 }
