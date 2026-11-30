@@ -7,18 +7,18 @@ import {
 } from "@/features/shared/entities";
 
 /**
- * Why: form dropdowns only need entity lists when the create dialog is open —
- * avoid four large GETs on every rentals visit (TanStack Query `enabled` / web.dev INP).
+ * Why: create form + detail deploy dialogs need entity lists; skip four large GETs
+ * on every rentals visit until one of those surfaces is open.
  */
-export function useRentalFormLookups(formOpen: boolean) {
-  const clientsQuery = useClientsQuery(undefined, formOpen);
-  const hubsQuery = useHubsQuery(undefined, formOpen);
-  const ridersQuery = useRidersQuery(undefined, formOpen);
-  const vehiclesQuery = useVehiclesQuery(undefined, formOpen);
+export function useRentalFormLookups(lookupsNeeded: boolean) {
+  const clientsQuery = useClientsQuery(undefined, lookupsNeeded);
+  const hubsQuery = useHubsQuery(undefined, lookupsNeeded);
+  const ridersQuery = useRidersQuery(undefined, lookupsNeeded);
+  const vehiclesQuery = useVehiclesQuery(undefined, lookupsNeeded);
 
-  // Why: opening the form with a warm cache would skip fetch under staleTime; force refresh.
+  // Why: opening with a warm cache would skip fetch under staleTime; force refresh.
   useEffect(() => {
-    if (!formOpen) return;
+    if (!lookupsNeeded) return;
     void Promise.all([
       clientsQuery.refetch(),
       hubsQuery.refetch(),
@@ -26,7 +26,7 @@ export function useRentalFormLookups(formOpen: boolean) {
       vehiclesQuery.refetch(),
     ]);
   }, [
-    formOpen,
+    lookupsNeeded,
     clientsQuery.refetch,
     hubsQuery.refetch,
     ridersQuery.refetch,

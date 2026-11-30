@@ -17,7 +17,7 @@ export function RentalCloseDialog({
     <ConfirmDialog
       open={!!rentalId}
       title="Close rental?"
-      description="Closes an ACTIVE rental and finalizes vehicle return."
+      description="Closes an ACTIVE rental. Deploy the vehicle in first if one is still assigned."
       loading={loading}
       destructive
       confirmLabel="Close rental"
