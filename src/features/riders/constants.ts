@@ -27,7 +27,6 @@ export const EMPTY_RIDER_FORM = {
   riderCode: "",
   phoneNumber: "",
   email: "",
-  password: "",
   dateOfBirth: "",
   gender: "" as "" | "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY",
   emergencyContactName: "",

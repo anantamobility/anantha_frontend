@@ -52,7 +52,6 @@ export default function StaffPage() {
     dateOfBirth: toDateInput(detail.dateOfBirth),
     phoneNumber: detail.user?.phoneNumber ?? "",
     email: detail.user?.email ?? "",
-    password: "",
     roleId: detail.user?.role?.id ?? "",
     hubId: detail.hubId ?? "",
     department: detail.department ?? "",
@@ -153,7 +152,6 @@ export default function StaffPage() {
         ...profilePayload(),
         phoneNumber: form.phoneNumber.trim(),
         email: emptyToNull(form.email),
-        password: form.password,
         roleId: form.roleId || undefined,
       });
     }

@@ -66,7 +66,6 @@ export default function RidersPage() {
     riderCode: detail.riderCode ?? "",
     phoneNumber: detail.user?.phoneNumber ?? "",
     email: detail.user?.email ?? "",
-    password: "",
     dateOfBirth: toDateInput(detail.dateOfBirth),
     gender: (detail.gender as RiderFormState["gender"]) || "",
     emergencyContactName: detail.emergencyContactName ?? "",
@@ -152,7 +151,6 @@ export default function RidersPage() {
         ...profilePayload(),
         phoneNumber: form.phoneNumber.trim(),
         email: emptyToNull(form.email),
-        password: form.password,
       });
     }
     setFormOpen(false);

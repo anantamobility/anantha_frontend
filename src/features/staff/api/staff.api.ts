@@ -77,7 +77,6 @@ export type StaffCreatePayload = {
   gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
   phoneNumber: string;
   email?: string | null;
-  password: string;
   roleId?: string;
   roleName?: string;
   dateOfBirth?: string | null;
@@ -116,7 +115,7 @@ export type StaffCreatePayload = {
 
 export type StaffUpdatePayload = Omit<
   StaffCreatePayload,
-  "phoneNumber" | "email" | "password" | "roleId" | "roleName"
+  "phoneNumber" | "email" | "roleId" | "roleName"
 >;
 
 export async function listStaff(params: PaginatedListParams) {

@@ -103,6 +103,9 @@ export function RiderFormDialog({
                   title="Exactly 10 digits"
                   required
                 />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Login password defaults to this phone number until reset.
+                </p>
               </Field>
               <Field label="Email">
                 <input
@@ -110,19 +113,6 @@ export function RiderFormDialog({
                   value={form.email}
                   onChange={(e) => onFormChange((p) => ({ ...p, email: e.target.value }))}
                 />
-              </Field>
-              <Field label="Password *">
-                <input
-                  type="password"
-                  className={inputClass}
-                  value={form.password}
-                  onChange={(e) => onFormChange((p) => ({ ...p, password: e.target.value }))}
-                  required
-                  minLength={8}
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  At least 8 characters, including a letter and a number.
-                </p>
               </Field>
             </>
           ) : null}

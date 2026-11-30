@@ -6,7 +6,6 @@ export const EMPTY_STAFF_FORM = {
   dateOfBirth: "",
   phoneNumber: "",
   email: "",
-  password: "",
   roleId: "",
   hubId: "",
   department: "",
