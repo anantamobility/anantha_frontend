@@ -18,15 +18,14 @@ import {
 } from "@/features/shared/components/common";
 import { formatMoney } from "@/features/shared/utils/money";
 import { useRbac } from "@/features/shared/hooks/useRbac";
-import {
-  emptyToNull,
-  parseOptionalJson,
-} from "@/features/shared/utils/formValues";
+import { emptyToNull } from "@/features/shared/utils/formValues";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import { getRateCard } from "./api/ratecards.api";
 import { useRateCardsListQuery } from "./hooks/useRateCardsQuery";
 import { useRateCardMutations } from "./hooks/useRateCardMutations";
+
+type TermField = { key: string; value: string };
 
 const EMPTY = {
   name: "",
@@ -39,9 +38,60 @@ const EMPTY = {
   monthlyRate: "",
   securityDeposit: "3000",
   vehicleCategory: "",
-  termsJson: "",
+  termsFields: [] as TermField[],
   isActive: true,
 };
+
+function termsToFields(terms: unknown): TermField[] {
+  if (!terms || typeof terms !== "object" || Array.isArray(terms)) return [];
+  return Object.entries(terms as Record<string, unknown>).map(
+    ([key, value]) => ({
+      key,
+      value:
+        value == null
+          ? ""
+          : typeof value === "string"
+            ? value
+            : JSON.stringify(value),
+    }),
+  );
+}
+
+function fieldsToTerms(fields: TermField[]): Record<string, unknown> | null {
+  const entries = fields
+    .map((field) => ({
+      key: field.key.trim(),
+      value: field.value.trim(),
+    }))
+    .filter((field) => field.key.length > 0);
+
+  if (entries.length === 0) return null;
+
+  const terms: Record<string, unknown> = {};
+  for (const entry of entries) {
+    if (terms[entry.key] !== undefined) {
+      throw new Error(`Duplicate terms field: ${entry.key}`);
+    }
+    if (entry.value === "") {
+      terms[entry.key] = null;
+      continue;
+    }
+    if (entry.value === "true") {
+      terms[entry.key] = true;
+      continue;
+    }
+    if (entry.value === "false") {
+      terms[entry.key] = false;
+      continue;
+    }
+    if (/^-?\d+(\.\d+)?$/.test(entry.value)) {
+      terms[entry.key] = Number(entry.value);
+      continue;
+    }
+    terms[entry.key] = entry.value;
+  }
+  return terms;
+}
 
 export default function RateCardsPage() {
   const { canWrite } = useRbac();
@@ -71,7 +121,9 @@ export default function RateCardsPage() {
       {
         id: "status",
         header: "Status",
-        cell: (row) => <StatusBadge status={row.isActive ? "ACTIVE" : "INACTIVE"} />,
+        cell: (row) => (
+          <StatusBadge status={row.isActive ? "ACTIVE" : "INACTIVE"} />
+        ),
       },
       {
         id: "actions",
@@ -97,14 +149,14 @@ export default function RateCardsPage() {
                       monthlyRate: String(detail.monthlyRate ?? ""),
                       securityDeposit: String(detail.securityDeposit ?? ""),
                       vehicleCategory: detail.vehicleCategory ?? "",
-                      termsJson: detail.terms
-                        ? JSON.stringify(detail.terms, null, 2)
-                        : "",
+                      termsFields: termsToFields(detail.terms),
                       isActive: detail.isActive,
                     });
                     setFormOpen(true);
                   } catch (error) {
-                    notifyError(getErrorMessage(error, "Failed to load rate card"));
+                    notifyError(
+                      getErrorMessage(error, "Failed to load rate card"),
+                    );
                   }
                 }}
               >
@@ -138,11 +190,13 @@ export default function RateCardsPage() {
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    let terms: unknown = null;
+    let terms: Record<string, unknown> | null = null;
     try {
-      terms = parseOptionalJson(form.termsJson);
-    } catch {
-      notifyError("Terms must be valid JSON");
+      terms = fieldsToTerms(form.termsFields);
+    } catch (error) {
+      notifyError(
+        error instanceof Error ? error.message : "Invalid terms fields",
+      );
       return;
     }
 
@@ -229,7 +283,9 @@ export default function RateCardsPage() {
               <input
                 className={inputClass}
                 value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, name: e.target.value }))
+                }
                 required
               />
             </Field>
@@ -238,7 +294,9 @@ export default function RateCardsPage() {
                 <input
                   className={inputClass}
                   value={form.code}
-                  onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, code: e.target.value }))
+                  }
                 />
               </Field>
             ) : null}
@@ -246,7 +304,9 @@ export default function RateCardsPage() {
               <textarea
                 className={textareaClass}
                 value={form.description}
-                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, description: e.target.value }))
+                }
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
@@ -284,7 +344,9 @@ export default function RateCardsPage() {
                 <input
                   className={inputClass}
                   value={form.dailyRate}
-                  onChange={(e) => setForm((p) => ({ ...p, dailyRate: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, dailyRate: e.target.value }))
+                  }
                   required
                 />
               </Field>
@@ -292,7 +354,9 @@ export default function RateCardsPage() {
                 <input
                   className={inputClass}
                   value={form.weeklyRate}
-                  onChange={(e) => setForm((p) => ({ ...p, weeklyRate: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, weeklyRate: e.target.value }))
+                  }
                 />
               </Field>
               <Field label="Fortnightly">
@@ -308,7 +372,9 @@ export default function RateCardsPage() {
                 <input
                   className={inputClass}
                   value={form.monthlyRate}
-                  onChange={(e) => setForm((p) => ({ ...p, monthlyRate: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, monthlyRate: e.target.value }))
+                  }
                 />
               </Field>
               <Field label="Security deposit">
@@ -324,20 +390,96 @@ export default function RateCardsPage() {
           </FormSection>
 
           <FormSection title="Terms">
-            <Field label="Terms (JSON)">
-              <textarea
-                className={textareaClass}
-                value={form.termsJson}
-                onChange={(e) => setForm((p) => ({ ...p, termsJson: e.target.value }))}
-                placeholder='{"graceDays": 2}'
-              />
-            </Field>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                Add normal fields. They are saved as JSON on the rate card.
+              </p>
+              <button
+                type="button"
+                className="text-xs text-primary"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    termsFields: [...prev.termsFields, { key: "", value: "" }],
+                  }))
+                }
+              >
+                Add field
+              </button>
+            </div>
+
+            {form.termsFields.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No terms fields yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {form.termsFields.map((field, index) => (
+                  <div
+                    key={`term-${index}`}
+                    className="grid grid-cols-[1fr_1fr_auto] items-end gap-2"
+                  >
+                    <Field label="Field name">
+                      <input
+                        className={inputClass}
+                        value={field.key}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            termsFields: prev.termsFields.map((row, i) =>
+                              i === index
+                                ? { ...row, key: e.target.value }
+                                : row,
+                            ),
+                          }))
+                        }
+                        placeholder="e.g. graceDays"
+                      />
+                    </Field>
+                    <Field label="Value">
+                      <input
+                        className={inputClass}
+                        value={field.value}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            termsFields: prev.termsFields.map((row, i) =>
+                              i === index
+                                ? { ...row, value: e.target.value }
+                                : row,
+                            ),
+                          }))
+                        }
+                        placeholder="e.g. 2"
+                      />
+                    </Field>
+                    <button
+                      type="button"
+                      className="mb-0.5 h-9 rounded-lg border border-border px-3 text-xs text-destructive"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          termsFields: prev.termsFields.filter(
+                            (_row, i) => i !== index,
+                          ),
+                        }))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {!editing ? (
-              <label className="flex items-center gap-2 text-sm">
+              <label className="mt-3 flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={form.isActive}
-                  onChange={(e) => setForm((p) => ({ ...p, isActive: e.target.checked }))}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, isActive: e.target.checked }))
+                  }
                 />
                 Active
               </label>
