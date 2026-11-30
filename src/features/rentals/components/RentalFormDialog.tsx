@@ -149,11 +149,13 @@ export function RentalFormDialog({
                 required
               >
                 <option value="">Select vehicle</option>
-                {(vehiclesQuery.data?.vehicles ?? []).map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.registrationNumber}
-                  </option>
-                ))}
+                {(vehiclesQuery.data?.vehicles ?? [])
+                  .filter((vehicle) => vehicle.status === "IDLE" || !vehicle.status)
+                  .map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {vehicle.registrationNumber}
+                    </option>
+                  ))}
               </select>
             </Field>
           </div>

@@ -63,9 +63,13 @@ export default function RentalsPage() {
       },
       notes: emptyToNull(form.notes),
     };
-    await createMutation.mutateAsync(payload);
-    setFormOpen(false);
-    setForm(EMPTY_CREATE);
+    try {
+      await createMutation.mutateAsync(payload);
+      setFormOpen(false);
+      setForm(EMPTY_CREATE);
+    } catch {
+      // onError already notifies; avoid uncaught promise in the console
+    }
   };
 
   return (
