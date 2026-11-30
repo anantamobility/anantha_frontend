@@ -34,6 +34,14 @@ export function RentalFormDialog({
   onClose,
   onSubmit,
 }: RentalFormDialogProps) {
+  // Why: backend create requires ACTIVE rider + IDLE vehicle (409 otherwise).
+  const activeRiders = (ridersQuery.data?.riders ?? []).filter(
+    (rider) => rider.status === "ACTIVE",
+  );
+  const idleVehicles = (vehiclesQuery.data?.vehicles ?? []).filter(
+    (vehicle) => vehicle.status === "IDLE" || !vehicle.status,
+  );
+
   return (
     <EntityFormDialog open={open} title="Create rental" onClose={onClose}>
       <form className="space-y-4" onSubmit={onSubmit}>
@@ -114,13 +122,18 @@ export function RentalFormDialog({
                 required={form.rentalType === "B2C"}
               >
                 <option value="">Select rider</option>
-                {(ridersQuery.data?.riders ?? []).map((rider) => (
+                {activeRiders.map((rider) => (
                   <option key={rider.id} value={rider.id}>
                     {rider.fullName}
                     {rider.riderCode ? ` (${rider.riderCode})` : ""}
                   </option>
                 ))}
               </select>
+              {activeRiders.length === 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  No ACTIVE riders — set rider status to ACTIVE first.
+                </p>
+              ) : null}
             </Field>
             <Field label="Hub">
               <select
@@ -149,14 +162,17 @@ export function RentalFormDialog({
                 required
               >
                 <option value="">Select vehicle</option>
-                {(vehiclesQuery.data?.vehicles ?? [])
-                  .filter((vehicle) => vehicle.status === "IDLE" || !vehicle.status)
-                  .map((vehicle) => (
-                    <option key={vehicle.id} value={vehicle.id}>
-                      {vehicle.registrationNumber}
-                    </option>
-                  ))}
+                {idleVehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {vehicle.registrationNumber}
+                  </option>
+                ))}
               </select>
+              {idleVehicles.length === 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  No IDLE vehicles available for assignment.
+                </p>
+              ) : null}
             </Field>
           </div>
         </FormSection>
