@@ -23,9 +23,8 @@ export default function RentalsPage() {
 
   const listQuery = useRentalsListQuery(page, 20, search);
   const detailQueries = useRentalDetailQueries(detailId);
-  // Why: create form and detail deploy dialogs both need hub/vehicle lists.
   const { clientsQuery, hubsQuery, ridersQuery, vehiclesQuery } =
-    useRentalFormLookups(formOpen || !!detailId);
+    useRentalFormLookups(formOpen);
   const {
     createMutation,
     closeMutation,
@@ -112,8 +111,6 @@ export default function RentalsPage() {
         detailId={detailId}
         canWrite={canWrite}
         queries={detailQueries}
-        hubsQuery={hubsQuery}
-        vehiclesQuery={vehiclesQuery}
         generateDuesMutation={generateDuesMutation}
         receiveDepositMutation={receiveDepositMutation}
         refundDepositMutation={refundDepositMutation}

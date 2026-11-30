@@ -1,7 +1,9 @@
 import { useState } from "react";
-import type { UseQueryResult } from "@tanstack/react-query";
 import { useDeploymentMutations } from "@/features/deployments/hooks/useDeploymentMutations";
-import type { Hub, Vehicle } from "@/features/shared/entities";
+import {
+  useHubsQuery,
+  useVehiclesQuery,
+} from "@/features/shared/entities";
 import {
   EntityFormDialog,
   Field,
@@ -32,8 +34,6 @@ type RentalDetailDialogProps = {
   detailId: string | null;
   canWrite: boolean;
   queries: RentalDetailQueries;
-  hubsQuery: UseQueryResult<{ hubs: Hub[] }>;
-  vehiclesQuery: UseQueryResult<{ vehicles: Vehicle[] }>;
   generateDuesMutation: RentalMutations["generateDuesMutation"];
   receiveDepositMutation: RentalMutations["receiveDepositMutation"];
   refundDepositMutation: RentalMutations["refundDepositMutation"];
@@ -46,8 +46,6 @@ export function RentalDetailDialog({
   detailId,
   canWrite,
   queries,
-  hubsQuery,
-  vehiclesQuery,
   generateDuesMutation,
   receiveDepositMutation,
   refundDepositMutation,
@@ -73,6 +71,12 @@ export function RentalDetailDialog({
   const [deployInForm, setDeployInForm] =
     useState<DeployInFormState>(INITIAL_DEPLOY_IN_FORM);
 
+  // Why: deploy dialogs need hub/vehicle lists independently of the create-rental form.
+  const deployLookupsNeeded =
+    !!detailId || deployOutOpen || deployInOpen;
+  const hubsQuery = useHubsQuery(undefined, deployLookupsNeeded);
+  const vehiclesQuery = useVehiclesQuery(undefined, deployLookupsNeeded);
+
   const detail = detailQuery.data;
   const activeAssignment = detail?.assignments?.find(
     (row) => row.status === "ACTIVE",
@@ -80,6 +84,24 @@ export function RentalDetailDialog({
   const idleVehicles = (vehiclesQuery.data?.vehicles ?? []).filter(
     (vehicle) => vehicle.status === "IDLE" || !vehicle.status,
   );
+  const hubOptions = (() => {
+    const hubs = hubsQuery.data?.hubs ?? [];
+    if (
+      detail?.hubId &&
+      detail.hub &&
+      !hubs.some((hub) => hub.id === detail.hubId)
+    ) {
+      return [
+        {
+          id: detail.hubId,
+          name: detail.hub.name,
+          hubCode: detail.hub.hubCode ?? "",
+        },
+        ...hubs,
+      ];
+    }
+    return hubs;
+  })();
 
   const submitDeposit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -556,7 +578,12 @@ export function RentalDetailDialog({
               required
             >
               <option value="">Select hub</option>
-              {(hubsQuery.data?.hubs ?? []).map((hub) => (
+              {hubsQuery.isLoading ? (
+                <option value="" disabled>
+                  Loading hubs…
+                </option>
+              ) : null}
+              {hubOptions.map((hub) => (
                 <option key={hub.id} value={hub.id}>
                   {hub.name}
                 </option>
@@ -626,7 +653,12 @@ export function RentalDetailDialog({
               required
             >
               <option value="">Select hub</option>
-              {(hubsQuery.data?.hubs ?? []).map((hub) => (
+              {hubsQuery.isLoading ? (
+                <option value="" disabled>
+                  Loading hubs…
+                </option>
+              ) : null}
+              {hubOptions.map((hub) => (
                 <option key={hub.id} value={hub.id}>
                   {hub.name}
                 </option>
