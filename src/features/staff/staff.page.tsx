@@ -85,7 +85,6 @@ export default function StaffPage() {
     gender: form.gender,
     dateOfBirth: emptyToDate(form.dateOfBirth),
     department: emptyToNull(form.department),
-    employeeCode: emptyToNull(form.employeeCode),
     hubId: form.hubId || null,
     jobTitle: emptyToNull(form.jobTitle),
     status: form.status,
@@ -143,6 +142,7 @@ export default function StaffPage() {
       }
     }
     if (editing) {
+      // Why: omit employeeCode on PATCH so clearing the field cannot null a generated code.
       await updateMutation.mutateAsync({
         id: editing.id,
         payload: profilePayload(),
@@ -150,6 +150,8 @@ export default function StaffPage() {
     } else {
       await createMutation.mutateAsync({
         ...profilePayload(),
+        // Optional override; blank → backend generateEmployeeId.
+        employeeCode: emptyToNull(form.employeeCode),
         phoneNumber: form.phoneNumber.trim(),
         email: emptyToNull(form.email),
         roleId: form.roleId || undefined,

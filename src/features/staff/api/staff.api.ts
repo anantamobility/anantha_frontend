@@ -113,9 +113,10 @@ export type StaffCreatePayload = {
   bankHolderName?: string | null;
 };
 
+// Why: employeeCode is create-only / server-owned after create; do not PATCH it.
 export type StaffUpdatePayload = Omit<
   StaffCreatePayload,
-  "phoneNumber" | "email" | "roleId" | "roleName"
+  "phoneNumber" | "email" | "roleId" | "roleName" | "employeeCode"
 >;
 
 export async function listStaff(params: PaginatedListParams) {

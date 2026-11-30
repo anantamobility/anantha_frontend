@@ -20,7 +20,6 @@ export type RiderCreatePayload = {
   fullName: string;
   phoneNumber: string;
   email?: string | null;
-  riderCode?: string;
   dateOfBirth?: string | null;
   gender?: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY" | null;
   address?: RiderAddressPayload | null;

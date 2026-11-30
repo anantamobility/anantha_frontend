@@ -81,13 +81,20 @@ export function RiderFormDialog({
               required
             />
           </Field>
-          <Field label="Rider code (optional)">
-            <input
-              className={inputClass}
-              value={form.riderCode}
-              onChange={(e) => onFormChange((p) => ({ ...p, riderCode: e.target.value }))}
-            />
-          </Field>
+          {editing ? (
+            <Field label="Rider code">
+              <input
+                className={inputClass}
+                value={editing.riderCode || form.riderCode || "—"}
+                disabled
+                readOnly
+              />
+            </Field>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Rider code is auto-generated on create.
+            </p>
+          )}
           {!editing ? (
             <>
               <Field label="Phone *">

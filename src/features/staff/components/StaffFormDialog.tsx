@@ -104,13 +104,30 @@ export function StaffFormDialog({
               />
             </Field>
             <Field label="Employee code">
-              <input
-                className={inputClass}
-                value={form.employeeCode}
-                onChange={(e) =>
-                  onFormChange((p) => ({ ...p, employeeCode: e.target.value }))
-                }
-              />
+              {editing ? (
+                <input
+                  className={inputClass}
+                  value={editing.employeeCode || form.employeeCode || "—"}
+                  disabled
+                  readOnly
+                />
+              ) : (
+                <>
+                  <input
+                    className={inputClass}
+                    value={form.employeeCode}
+                    onChange={(e) =>
+                      onFormChange((p) => ({
+                        ...p,
+                        employeeCode: e.target.value,
+                      }))
+                    }
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Optional. Leave blank to auto-generate.
+                  </p>
+                </>
+              )}
             </Field>
             <Field label="Blood group">
               <input

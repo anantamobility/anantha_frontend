@@ -91,9 +91,9 @@ export default function RidersPage() {
     address: addressFromUnknown(detail.address),
   });
 
+  // Why: riderCode is server-generated; create/update schemas are .strict() and reject it.
   const profilePayload = () => ({
     fullName: form.fullName.trim(),
-    riderCode: form.riderCode.trim() || undefined,
     dateOfBirth: emptyToDate(form.dateOfBirth),
     gender: form.gender || null,
     address: addressPayload(form.address),
