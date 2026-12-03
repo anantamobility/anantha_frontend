@@ -134,9 +134,6 @@ function AppLayoutInner() {
     <>
       <div className="shrink-0 border-b border-white/10 px-4 py-4">
         <BrandLogo variant="full" className="w-36 brightness-110" />
-        <p className="mt-1.5 text-[11px] uppercase tracking-wide text-white/50">
-          Ops Desk
-        </p>
       </div>
       <nav className="scrollbar-none min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 py-3">
         {APP_NAV.map((entry) => {
