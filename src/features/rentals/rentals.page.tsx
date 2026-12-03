@@ -28,6 +28,7 @@ export default function RentalsPage() {
     createMutation,
     closeMutation,
     generateDuesMutation,
+    waiverMutation,
     receiveDepositMutation,
     refundDepositMutation,
   } = useRentalMutations();
@@ -108,6 +109,7 @@ export default function RentalsPage() {
         canWrite={canWrite}
         queries={detailQueries}
         generateDuesMutation={generateDuesMutation}
+        waiverMutation={waiverMutation}
         receiveDepositMutation={receiveDepositMutation}
         refundDepositMutation={refundDepositMutation}
         deployOutMutation={deployOutMutation}
@@ -119,9 +121,9 @@ export default function RentalsPage() {
         rentalId={closeId}
         loading={closeMutation.isPending}
         onCancel={() => setCloseId(null)}
-        onConfirm={async () => {
+        onConfirm={async (payload) => {
           if (!closeId) return;
-          await closeMutation.mutateAsync({ id: closeId });
+          await closeMutation.mutateAsync({ id: closeId, payload });
           setCloseId(null);
           if (detailId === closeId) setDetailId(null);
         }}

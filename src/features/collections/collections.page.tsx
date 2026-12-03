@@ -18,8 +18,8 @@ import { useRbac } from "@/features/shared/hooks/useRbac";
 import { emptyToNull } from "@/features/shared/utils/formValues";
 import {
   generateRentalDues,
+  getRentalDue,
   listRentals,
-  listRentalDues,
 } from "@/features/rentals/api/rentals.api";
 import { getCollection } from "./api/collections.api";
 import { useCollectionsListQuery } from "./hooks/useCollectionsQuery";
@@ -56,15 +56,15 @@ export default function CollectionsPage() {
   const [rentalOptions, setRentalOptions] = useState<
     Array<{ id: string; label: string }>
   >([]);
-  const [dues, setDues] = useState<RentalDue[]>([]);
+  const [rentalDue, setRentalDue] = useState<RentalDue | null>(null);
   const [duesLoading, setDuesLoading] = useState(false);
   const [generatingDues, setGeneratingDues] = useState(false);
   const [detail, setDetail] = useState<Collection | null>(null);
 
-  const reloadDues = async (rentalId: string) => {
-    const result = await listRentalDues(rentalId, { page: 1, limit: 100 });
-    setDues(result.dues);
-    return result.dues;
+  const reloadDue = async (rentalId: string) => {
+    const result = await getRentalDue(rentalId);
+    setRentalDue(result.rentalDue);
+    return result.rentalDue;
   };
 
   const listQuery = useCollectionsListQuery(page, 20, search);
@@ -93,14 +93,23 @@ export default function CollectionsPage() {
 
   useEffect(() => {
     if (!form.rentalId) {
-      setDues([]);
+      setRentalDue(null);
       return;
     }
     let cancelled = false;
     setDuesLoading(true);
-    listRentalDues(form.rentalId, { page: 1, limit: 100 })
+    getRentalDue(form.rentalId)
       .then((result) => {
-        if (!cancelled) setDues(result.dues);
+        if (!cancelled) {
+          setRentalDue(result.rentalDue);
+          if (result.rentalDue) {
+            setForm((prev) =>
+              prev.rentalId === form.rentalId
+                ? { ...prev, rentalDueId: result.rentalDue!.id }
+                : prev,
+            );
+          }
+        }
       })
       .catch((error) => {
         if (!cancelled) {
@@ -120,12 +129,15 @@ export default function CollectionsPage() {
     setGeneratingDues(true);
     try {
       const result = await generateRentalDues(form.rentalId);
-      const nextDues = await reloadDues(form.rentalId);
+      const nextDue = await reloadDue(form.rentalId);
+      if (nextDue) {
+        setForm((prev) => ({ ...prev, rentalDueId: nextDue.id }));
+      }
       notifySuccess(
         typeof result.generated === "number"
           ? `Generated ${result.generated} due(s)`
-          : nextDues.length
-            ? `Loaded ${nextDues.length} due(s)`
+          : nextDue
+            ? "Dues loaded"
             : "No dues to generate for this rental yet",
       );
     } catch (error) {
@@ -176,8 +188,13 @@ export default function CollectionsPage() {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    const rentalDueId = form.rentalDueId || rentalDue?.id || "";
+    if (!rentalDueId) {
+      notifyError("Generate or select a rental due before recording a collection");
+      return;
+    }
     await createMutation.mutateAsync({
-      rentalDueId: form.rentalDueId,
+      rentalDueId,
       amount: form.amount.trim(),
       paymentMethod: form.paymentMethod,
       referenceNumber: emptyToNull(form.referenceNumber),
@@ -185,6 +202,7 @@ export default function CollectionsPage() {
     });
     setFormOpen(false);
     setForm(EMPTY);
+    setRentalDue(null);
   };
 
   return (
@@ -270,30 +288,21 @@ export default function CollectionsPage() {
                 </select>
               </Field>
               <Field label="Rental due">
-                <select
-                  className={inputClass}
-                  value={form.rentalDueId}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      rentalDueId: e.target.value,
-                    }))
-                  }
-                  required
-                  disabled={!form.rentalId || duesLoading}
-                >
-                  <option value="">
-                    {duesLoading ? "Loading dues…" : "Select due"}
-                  </option>
-                  {dues.map((due) => (
-                    <option key={due.id} value={due.id}>
-                      {due.dueDate?.slice(0, 10)} · outstanding{" "}
-                      {money(due.outstandingAmount)} · {due.status}
-                    </option>
-                  ))}
-                </select>
-                {form.rentalId && !duesLoading && dues.length === 0 ? (
-                  <div className="mt-2 space-y-2">
+                {duesLoading ? (
+                  <p className="text-sm text-muted-foreground">Loading due…</p>
+                ) : rentalDue ? (
+                  <div className="rounded-lg border border-border px-3 py-2 text-sm">
+                    <input type="hidden" name="rentalDueId" value={rentalDue.id} />
+                    <p>
+                      Due {rentalDue.dueDate?.slice(0, 10)} · outstanding{" "}
+                      <span className="tabular-nums">
+                        {money(rentalDue.outstandingAmount)}
+                      </span>{" "}
+                      · {rentalDue.status}
+                    </p>
+                  </div>
+                ) : form.rentalId ? (
+                  <div className="mt-0 space-y-2">
                     <p className="text-xs text-muted-foreground">
                       No dues for this rental yet. Generate dues before recording
                       a collection.
@@ -309,7 +318,11 @@ export default function CollectionsPage() {
                       {generatingDues ? "Generating…" : "Generate dues"}
                     </button>
                   </div>
-                ) : null}
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Select a rental first.
+                  </p>
+                )}
               </Field>
               <Field label="Amount">
                 <input

@@ -4,7 +4,6 @@ import type {
   Client,
   ClientContract,
   Collection,
-  RentalDue,
 } from "@/features/shared/entities";
 
 export type ClientPayload = {
@@ -92,13 +91,6 @@ export async function updateClientContract(
     payload,
   );
   return unwrapData<{ contract: ClientContract }>(response.data).contract;
-}
-
-export async function listClientDues(id: string, params: PaginatedListParams = {}) {
-  const response = await apiClient.get(`/clients/${id}/dues`, { params });
-  return unwrapData<{ dues: RentalDue[]; pagination: PaginationMeta }>(
-    response.data,
-  );
 }
 
 export async function listClientCollections(

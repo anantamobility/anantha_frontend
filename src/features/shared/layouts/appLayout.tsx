@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, PanelLeft } from "lucide-react";
 import { useAuth } from "@/features/shared/context/authContext";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { APP_NAV, type NavLeaf } from "@/features/shared/config/routeConfig";
@@ -124,7 +124,7 @@ export default function AppLayout() {
           Ops Desk
         </p>
       </div>
-      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 py-3">
+      <nav className="scrollbar-none min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 py-3">
         {APP_NAV.map((entry) => {
           if (entry.type === "link") {
             if (!canAccessModule(entry.resource)) return null;
@@ -231,20 +231,24 @@ export default function AppLayout() {
         <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 py-2 sm:px-4">
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-sm transition-ui hover:bg-muted"
+            className={cn(
+              "inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-ui",
+              "hover:bg-muted hover:text-foreground",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            )}
             onClick={toggleSidebar}
             aria-expanded={sidebarOpen}
             aria-controls="ops-sidebar"
+            aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
             title={sidebarOpen ? "Close sidebar" : "Open sidebar"}
           >
-            {sidebarOpen ? (
-              <PanelLeftClose className="h-4 w-4" aria-hidden />
-            ) : (
-              <PanelLeftOpen className="h-4 w-4" aria-hidden />
-            )}
-            <span className="hidden sm:inline">
-              {sidebarOpen ? "Hide menu" : "Show menu"}
-            </span>
+            <PanelLeft
+              className={cn(
+                "h-4 w-4 transition-transform duration-200",
+                !sidebarOpen && "opacity-70",
+              )}
+              aria-hidden
+            />
           </button>
           <BrandLogo variant="icon" className="h-7 w-7 md:hidden" />
           <span className="text-sm font-medium text-foreground md:hidden">

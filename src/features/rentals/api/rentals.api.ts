@@ -5,6 +5,7 @@ import type {
   Deposit,
   Rental,
   RentalDue,
+  RentalDuePeriod,
 } from "@/features/shared/entities";
 
 export type ManualPricingPayload = {
@@ -30,10 +31,21 @@ export type CreateRentalPayload = {
   notes?: string | null;
 };
 
+export type CloseRentalDepositRefund = {
+  amount: string;
+  reference?: string;
+  reason?: string;
+};
+
 export type CloseRentalPayload = {
-  endDate?: string;
-  vehicleReturnStatus?: "IDLE" | "IN_SERVICE" | "UNDER_REPAIR" | "OUT_OF_SERVICE";
+  depositRefund?: CloseRentalDepositRefund | null;
   notes?: string;
+};
+
+export type RentalDueWaiverPayload = {
+  periodStart: string;
+  days: number;
+  reason?: string | null;
 };
 
 export type ReceiveDepositPayload = {
@@ -54,6 +66,7 @@ export type RefundDepositPayload = {
   amount: string;
   reference?: string | null;
   reason?: string | null;
+  deduction?: { amount: string; reason: string } | null;
 };
 
 export type RentalDepositView = {
@@ -61,6 +74,19 @@ export type RentalDepositView = {
   balance: string | number;
   totalCredits: string | number;
   totalDebits: string | number;
+};
+
+export type RentalDueView = {
+  rentalDue: RentalDue | null;
+  periods: RentalDuePeriod[];
+};
+
+export type GenerateRentalDuesResult = RentalDueView & {
+  rentalId?: string;
+  rentalNumber?: string;
+  collectionPeriod?: string;
+  periodsProcessed?: number;
+  generated?: number;
 };
 
 function idempotencyHeaders() {
@@ -94,19 +120,22 @@ export async function closeRental(id: string, payload: CloseRentalPayload = {}) 
   return unwrapData<{ rental: Rental }>(response.data);
 }
 
-export async function listRentalDues(id: string, params: PaginatedListParams = {}) {
-  const response = await apiClient.get(`/rentals/${id}/dues`, { params });
-  return unwrapData<{ dues: RentalDue[]; pagination: PaginationMeta }>(
-    response.data,
-  );
+export async function getRentalDue(id: string) {
+  const response = await apiClient.get(`/rentals/${id}/dues`);
+  return unwrapData<RentalDueView>(response.data);
 }
 
-export async function generateRentalDues(
+export async function generateRentalDues(id: string) {
+  const response = await apiClient.post(`/rentals/${id}/dues/generate`, {});
+  return unwrapData<GenerateRentalDuesResult>(response.data);
+}
+
+export async function setRentalDueWaiver(
   id: string,
-  payload: { throughDate?: string } = {},
+  payload: RentalDueWaiverPayload,
 ) {
-  const response = await apiClient.post(`/rentals/${id}/dues/generate`, payload);
-  return unwrapData<{ generated?: number; dues?: RentalDue[] }>(response.data);
+  const response = await apiClient.post(`/rentals/${id}/dues/waiver`, payload);
+  return unwrapData<RentalDueView>(response.data);
 }
 
 export async function listRentalCollections(

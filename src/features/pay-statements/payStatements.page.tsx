@@ -63,6 +63,12 @@ export default function PayStatementsPage() {
     grossCredits: "",
     earningsReference: "",
     notes: "",
+    manualDeductions: [] as Array<{
+      lineType: "OTHER_DEDUCTION" | "DEPOSIT_DEDUCTION";
+      amount: string;
+      description: string;
+      depositId: string;
+    }>,
   });
   const [payForm, setPayForm] = useState({
     paymentMethod: "UPI" as
@@ -143,6 +149,7 @@ export default function PayStatementsPage() {
                   grossCredits: "",
                   earningsReference: "",
                   notes: "",
+                  manualDeductions: [],
                 });
                 setGenerateOpen(true);
               }}
@@ -228,6 +235,20 @@ export default function PayStatementsPage() {
           onSubmit={async (event) => {
             event.preventDefault();
             try {
+              const manualDeductions = generateForm.manualDeductions
+                .filter(
+                  (row) =>
+                    row.amount.trim().length > 0 &&
+                    row.description.trim().length > 0,
+                )
+                .map((row) => ({
+                  lineType: row.lineType,
+                  amount: row.amount.trim(),
+                  description: row.description.trim(),
+                  ...(row.lineType === "DEPOSIT_DEDUCTION"
+                    ? { depositId: row.depositId.trim() }
+                    : {}),
+                }));
               const result = await generateMutation.mutateAsync({
                 riderId: generateForm.riderId,
                 periodStart: generateForm.periodStart,
@@ -235,6 +256,7 @@ export default function PayStatementsPage() {
                 grossCredits: generateForm.grossCredits.trim(),
                 earningsReference: emptyToNull(generateForm.earningsReference),
                 notes: emptyToNull(generateForm.notes),
+                ...(manualDeductions.length > 0 ? { manualDeductions } : {}),
               });
               setGenerateOpen(false);
               setDetailId(result.payStatement.id);
@@ -320,6 +342,143 @@ export default function PayStatementsPage() {
               />
             </Field>
           </FormSection>
+
+          <FormSection title="Manual deductions (optional)">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                Add other or deposit deductions before generate.
+              </p>
+              <button
+                type="button"
+                className="btn-ghost px-1 py-0.5 text-xs"
+                onClick={() =>
+                  setGenerateForm((prev) => ({
+                    ...prev,
+                    manualDeductions: [
+                      ...prev.manualDeductions,
+                      {
+                        lineType: "OTHER_DEDUCTION",
+                        amount: "",
+                        description: "",
+                        depositId: "",
+                      },
+                    ],
+                  }))
+                }
+              >
+                Add deduction
+              </button>
+            </div>
+            {generateForm.manualDeductions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No deductions.</p>
+            ) : (
+              <div className="space-y-3">
+                {generateForm.manualDeductions.map((row, index) => (
+                  <div
+                    key={`deduction-${index}`}
+                    className="grid gap-2 border-b border-border/60 pb-3 sm:grid-cols-[140px_1fr_1fr_auto]"
+                  >
+                    <Field label="Type">
+                      <select
+                        className={inputClass}
+                        value={row.lineType}
+                        onChange={(e) =>
+                          setGenerateForm((prev) => ({
+                            ...prev,
+                            manualDeductions: prev.manualDeductions.map(
+                              (item, i) =>
+                                i === index
+                                  ? {
+                                      ...item,
+                                      lineType: e.target.value as
+                                        | "OTHER_DEDUCTION"
+                                        | "DEPOSIT_DEDUCTION",
+                                    }
+                                  : item,
+                            ),
+                          }))
+                        }
+                      >
+                        <option value="OTHER_DEDUCTION">Other</option>
+                        <option value="DEPOSIT_DEDUCTION">Deposit</option>
+                      </select>
+                    </Field>
+                    <Field label="Amount">
+                      <input
+                        className={inputClass}
+                        value={row.amount}
+                        onChange={(e) =>
+                          setGenerateForm((prev) => ({
+                            ...prev,
+                            manualDeductions: prev.manualDeductions.map(
+                              (item, i) =>
+                                i === index
+                                  ? { ...item, amount: e.target.value }
+                                  : item,
+                            ),
+                          }))
+                        }
+                        required
+                      />
+                    </Field>
+                    <Field label="Description">
+                      <input
+                        className={inputClass}
+                        value={row.description}
+                        onChange={(e) =>
+                          setGenerateForm((prev) => ({
+                            ...prev,
+                            manualDeductions: prev.manualDeductions.map(
+                              (item, i) =>
+                                i === index
+                                  ? { ...item, description: e.target.value }
+                                  : item,
+                            ),
+                          }))
+                        }
+                        required
+                      />
+                    </Field>
+                    <button
+                      type="button"
+                      className="btn-ghost self-end px-2 py-1 text-xs text-destructive"
+                      onClick={() =>
+                        setGenerateForm((prev) => ({
+                          ...prev,
+                          manualDeductions: prev.manualDeductions.filter(
+                            (_item, i) => i !== index,
+                          ),
+                        }))
+                      }
+                    >
+                      Remove
+                    </button>
+                    {row.lineType === "DEPOSIT_DEDUCTION" ? (
+                      <Field label="Deposit ID">
+                        <input
+                          className={inputClass}
+                          value={row.depositId}
+                          onChange={(e) =>
+                            setGenerateForm((prev) => ({
+                              ...prev,
+                              manualDeductions: prev.manualDeductions.map(
+                                (item, i) =>
+                                  i === index
+                                    ? { ...item, depositId: e.target.value }
+                                    : item,
+                              ),
+                            }))
+                          }
+                          required
+                        />
+                      </Field>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </FormSection>
+
           <div className="flex justify-end">
             <FormActions
               onCancel={() => setGenerateOpen(false)}

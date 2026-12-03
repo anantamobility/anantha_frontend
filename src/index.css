@@ -97,6 +97,16 @@ body {
   transition-timing-function: ease;
 }
 
+/* Keep scroll, hide the track (sidebar nav). */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 .btn-primary {
   display: inline-flex;
   align-items: center;

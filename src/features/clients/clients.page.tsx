@@ -54,7 +54,6 @@ export default function ClientsPage() {
     detailOpen,
     detail,
     detailLoading,
-    detailDues,
     detailCollections,
     financeLoading,
     openDetail,
@@ -211,7 +210,6 @@ export default function ClientsPage() {
         detailLoading={detailLoading}
         detail={detail}
         canWrite={canWrite}
-        detailDues={detailDues}
         detailCollections={detailCollections}
         financeLoading={financeLoading}
         onAddContract={() => {

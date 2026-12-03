@@ -35,6 +35,7 @@ type RentalDetailDialogProps = {
   canWrite: boolean;
   queries: RentalDetailQueries;
   generateDuesMutation: RentalMutations["generateDuesMutation"];
+  waiverMutation: RentalMutations["waiverMutation"];
   receiveDepositMutation: RentalMutations["receiveDepositMutation"];
   refundDepositMutation: RentalMutations["refundDepositMutation"];
   deployOutMutation: DeploymentMutations["deployOutMutation"];
@@ -47,6 +48,7 @@ export function RentalDetailDialog({
   canWrite,
   queries,
   generateDuesMutation,
+  waiverMutation,
   receiveDepositMutation,
   refundDepositMutation,
   deployOutMutation,
@@ -70,6 +72,11 @@ export function RentalDetailDialog({
   const [deployInOpen, setDeployInOpen] = useState(false);
   const [deployInForm, setDeployInForm] =
     useState<DeployInFormState>(INITIAL_DEPLOY_IN_FORM);
+  const [waiverPeriodStart, setWaiverPeriodStart] = useState<string | null>(
+    null,
+  );
+  const [waiverDays, setWaiverDays] = useState("");
+  const [waiverReason, setWaiverReason] = useState("");
 
   // Why: deploy dialogs need hub/vehicle lists independently of the create-rental form.
   const deployLookupsNeeded =
@@ -117,12 +124,20 @@ export function RentalDetailDialog({
         },
       });
     } else {
+      const deductionAmount = depositForm.deductionAmount.trim();
       await refundDepositMutation.mutateAsync({
         id: detailId,
         payload: {
           amount: depositForm.amount.trim(),
           reference: emptyToNull(depositForm.reference),
           reason: emptyToNull(depositForm.reason),
+          deduction:
+            deductionAmount.length > 0
+              ? {
+                  amount: deductionAmount,
+                  reason: depositForm.deductionReason.trim(),
+                }
+              : null,
         },
       });
     }
@@ -131,6 +146,8 @@ export function RentalDetailDialog({
       amount: "",
       reference: "",
       reason: "",
+      deductionAmount: "",
+      deductionReason: "",
     }));
   };
 
@@ -197,6 +214,8 @@ export function RentalDetailDialog({
                         vehicleId: "",
                         outHubId: detail.hubId || "",
                         reason: "",
+                        startDate: "",
+                        startOdometer: "",
                       });
                       setDeployOutOpen(true);
                     }}
@@ -294,47 +313,202 @@ export function RentalDetailDialog({
               </div>
               {duesQuery.isLoading ? (
                 <LoadingSkeleton />
-              ) : (duesQuery.data?.dues ?? []).length === 0 ? (
+              ) : !duesQuery.data?.rentalDue ? (
                 <p className="text-sm text-muted-foreground">No dues yet.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border text-muted-foreground">
-                        <th className="py-2 pr-2">Due date</th>
-                        <th className="py-2 pr-2">Period</th>
-                        <th className="py-2 pr-2">Due</th>
-                        <th className="py-2 pr-2">Collected</th>
-                        <th className="py-2 pr-2">Outstanding</th>
-                        <th className="py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(duesQuery.data?.dues ?? []).map((due) => (
-                        <tr key={due.id} className="border-b border-border/60">
-                          <td className="py-2 pr-2">
-                            {due.dueDate?.slice(0, 10)}
-                          </td>
-                          <td className="py-2 pr-2">
-                            {due.periodStart?.slice(0, 10)} →{" "}
-                            {due.periodEnd?.slice(0, 10)}
-                          </td>
-                          <td className="py-2 pr-2 tabular-nums">
-                            {money(due.amountDue)}
-                          </td>
-                          <td className="py-2 pr-2 tabular-nums">
-                            {money(due.amountCollected)}
-                          </td>
-                          <td className="py-2 pr-2 tabular-nums">
-                            {money(due.outstandingAmount)}
-                          </td>
-                          <td className="py-2">
-                            <StatusBadge status={due.status} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                    <p>
+                      <span className="text-muted-foreground">Due date:</span>{" "}
+                      {duesQuery.data.rentalDue.dueDate?.slice(0, 10) || "—"}
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">
+                        Billed through:
+                      </span>{" "}
+                      {duesQuery.data.rentalDue.billedThrough?.slice(0, 10) ||
+                        "—"}
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">Status:</span>{" "}
+                      <StatusBadge status={duesQuery.data.rentalDue.status} />
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">Amount due:</span>{" "}
+                      <span className="tabular-nums">
+                        {money(duesQuery.data.rentalDue.amountDue)}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">Collected:</span>{" "}
+                      <span className="tabular-nums">
+                        {money(duesQuery.data.rentalDue.amountCollected)}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">Outstanding:</span>{" "}
+                      <span className="tabular-nums">
+                        {money(duesQuery.data.rentalDue.outstandingAmount)}
+                      </span>
+                    </p>
+                  </div>
+
+                  {(duesQuery.data.periods ?? []).length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No period breakdown yet.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-border text-muted-foreground">
+                            <th className="py-2 pr-2">Period</th>
+                            <th className="py-2 pr-2">Gross</th>
+                            <th className="py-2 pr-2">Waiver</th>
+                            <th className="py-2 pr-2">Net</th>
+                            <th className="py-2 pr-2">Paid</th>
+                            <th className="py-2 pr-2">Outstanding</th>
+                            <th className="py-2 pr-2">Status</th>
+                            {canWrite ? <th className="py-2">Waiver</th> : null}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(duesQuery.data.periods ?? []).map((period) => {
+                            const periodKey =
+                              typeof period.periodStart === "string"
+                                ? period.periodStart
+                                : String(period.periodStart);
+                            const isEditing = waiverPeriodStart === periodKey;
+                            return (
+                              <tr
+                                key={periodKey}
+                                className="border-b border-border/60 align-top"
+                              >
+                                <td className="py-2 pr-2 whitespace-nowrap">
+                                  {periodKey.slice(0, 10)} →{" "}
+                                  {String(period.periodEnd).slice(0, 10)}
+                                </td>
+                                <td className="py-2 pr-2 tabular-nums">
+                                  {money(period.grossAmount)}
+                                </td>
+                                <td className="py-2 pr-2 tabular-nums">
+                                  {money(period.waiverAmount)}
+                                  {period.waiverDays
+                                    ? ` (${period.waiverDays}d)`
+                                    : ""}
+                                </td>
+                                <td className="py-2 pr-2 tabular-nums">
+                                  {money(period.amount)}
+                                </td>
+                                <td className="py-2 pr-2 tabular-nums">
+                                  {money(period.paid)}
+                                </td>
+                                <td className="py-2 pr-2 tabular-nums">
+                                  {money(period.outstanding)}
+                                </td>
+                                <td className="py-2 pr-2">
+                                  {period.status ? (
+                                    <StatusBadge status={period.status} />
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                                {canWrite ? (
+                                  <td className="py-2">
+                                    {isEditing ? (
+                                      <div className="flex min-w-[180px] flex-col gap-1">
+                                        <input
+                                          className={inputClass}
+                                          type="number"
+                                          min={0}
+                                          placeholder="Days"
+                                          value={waiverDays}
+                                          onChange={(e) =>
+                                            setWaiverDays(e.target.value)
+                                          }
+                                        />
+                                        <input
+                                          className={inputClass}
+                                          placeholder="Reason (optional)"
+                                          value={waiverReason}
+                                          onChange={(e) =>
+                                            setWaiverReason(e.target.value)
+                                          }
+                                        />
+                                        <div className="flex gap-1">
+                                          <button
+                                            type="button"
+                                            className="btn-primary px-2 py-1 text-xs"
+                                            disabled={waiverMutation.isPending}
+                                            onClick={() => {
+                                              const days = Number.parseInt(
+                                                waiverDays,
+                                                10,
+                                              );
+                                              if (
+                                                !Number.isFinite(days) ||
+                                                days < 0
+                                              )
+                                                return;
+                                              waiverMutation.mutate(
+                                                {
+                                                  id: detail.id,
+                                                  payload: {
+                                                    periodStart: periodKey,
+                                                    days,
+                                                    reason:
+                                                      emptyToNull(waiverReason),
+                                                  },
+                                                },
+                                                {
+                                                  onSuccess: () => {
+                                                    setWaiverPeriodStart(null);
+                                                    setWaiverDays("");
+                                                    setWaiverReason("");
+                                                  },
+                                                },
+                                              );
+                                            }}
+                                          >
+                                            Save
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="btn-ghost px-2 py-1 text-xs"
+                                            onClick={() => {
+                                              setWaiverPeriodStart(null);
+                                              setWaiverDays("");
+                                              setWaiverReason("");
+                                            }}
+                                          >
+                                            Cancel
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="btn-ghost px-1 py-0.5 text-xs"
+                                        onClick={() => {
+                                          setWaiverPeriodStart(periodKey);
+                                          setWaiverDays(
+                                            String(period.waiverDays ?? 0),
+                                          );
+                                          setWaiverReason("");
+                                        }}
+                                      >
+                                        Set
+                                      </button>
+                                    )}
+                                  </td>
+                                ) : null}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
             </FormSection>
@@ -473,6 +647,37 @@ export function RentalDetailDialog({
                           }
                         />
                       </Field>
+                      {depositForm.mode === "refund" ? (
+                        <div className="grid grid-cols-2 gap-3">
+                          <Field label="Deduction amount (optional)">
+                            <input
+                              className={inputClass}
+                              value={depositForm.deductionAmount}
+                              onChange={(e) =>
+                                setDepositForm((prev) => ({
+                                  ...prev,
+                                  deductionAmount: e.target.value,
+                                }))
+                              }
+                            />
+                          </Field>
+                          <Field label="Deduction reason">
+                            <input
+                              className={inputClass}
+                              value={depositForm.deductionReason}
+                              onChange={(e) =>
+                                setDepositForm((prev) => ({
+                                  ...prev,
+                                  deductionReason: e.target.value,
+                                }))
+                              }
+                              required={
+                                depositForm.deductionAmount.trim().length > 0
+                              }
+                            />
+                          </Field>
+                        </div>
+                      ) : null}
                       <div className="flex justify-end">
                         <button
                           type="submit"
@@ -543,6 +748,10 @@ export function RentalDetailDialog({
                 vehicleId: deployOutForm.vehicleId,
                 outHubId: deployOutForm.outHubId,
                 reason: deployOutForm.reason.trim() || undefined,
+                startDate: deployOutForm.startDate.trim() || undefined,
+                startOdometer: deployOutForm.startOdometer.trim()
+                  ? Number.parseInt(deployOutForm.startOdometer, 10)
+                  : undefined,
               });
               setDeployOutOpen(false);
             } catch {
@@ -595,6 +804,35 @@ export function RentalDetailDialog({
               ))}
             </select>
           </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Start date (optional)">
+              <input
+                type="date"
+                className={inputClass}
+                value={deployOutForm.startDate}
+                onChange={(e) =>
+                  setDeployOutForm((prev) => ({
+                    ...prev,
+                    startDate: e.target.value,
+                  }))
+                }
+              />
+            </Field>
+            <Field label="Start odometer (optional)">
+              <input
+                type="number"
+                min={0}
+                className={inputClass}
+                value={deployOutForm.startOdometer}
+                onChange={(e) =>
+                  setDeployOutForm((prev) => ({
+                    ...prev,
+                    startOdometer: e.target.value,
+                  }))
+                }
+              />
+            </Field>
+          </div>
           <Field label="Reason">
             <input
               className={inputClass}

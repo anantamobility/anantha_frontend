@@ -9,6 +9,7 @@ export type {
   ClientContract,
   Rental,
   RentalDue,
+  RentalDuePeriod,
   Collection,
   Deposit,
   LedgerEntry,

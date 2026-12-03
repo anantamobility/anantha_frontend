@@ -1,4 +1,4 @@
-import type { Client, ClientContract, Collection, RentalDue } from "@/features/shared/entities";
+import type { Client, ClientContract, Collection } from "@/features/shared/entities";
 import {
   EntityFormDialog,
   FormSection,
@@ -14,7 +14,6 @@ type ClientDetailPanelProps = {
   detailLoading: boolean;
   detail: Client | null;
   canWrite: boolean;
-  detailDues: RentalDue[];
   detailCollections: Collection[];
   financeLoading: boolean;
   onAddContract: () => void;
@@ -27,7 +26,6 @@ export function ClientDetailPanel({
   detailLoading,
   detail,
   canWrite,
-  detailDues,
   detailCollections,
   financeLoading,
   onAddContract,
@@ -130,50 +128,6 @@ export function ClientDetailPanel({
                               Edit
                             </button>
                           ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </FormSection>
-
-          <FormSection title="Dues">
-            {financeLoading ? (
-              <LoadingSkeleton />
-            ) : detailDues.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No dues yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                      <th className="py-2 pr-2 font-medium">Due date</th>
-                      <th className="py-2 pr-2 font-medium">Period</th>
-                      <th className="py-2 pr-2 font-medium">Due</th>
-                      <th className="py-2 pr-2 font-medium">Outstanding</th>
-                      <th className="py-2 font-medium">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detailDues.map((due) => (
-                      <tr key={due.id} className="border-b border-border/60">
-                        <td className="py-2 pr-2">
-                          {due.dueDate?.slice(0, 10) || "—"}
-                        </td>
-                        <td className="py-2 pr-2">
-                          {due.periodStart?.slice(0, 10) || "—"} →{" "}
-                          {due.periodEnd?.slice(0, 10) || "—"}
-                        </td>
-                        <td className="py-2 pr-2">
-                          {moneyToInput(due.amountDue) || "—"}
-                        </td>
-                        <td className="py-2 pr-2">
-                          {moneyToInput(due.outstandingAmount) || "—"}
-                        </td>
-                        <td className="py-2">
-                          <StatusBadge status={due.status} />
                         </td>
                       </tr>
                     ))}

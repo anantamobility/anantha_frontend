@@ -173,7 +173,6 @@ export type Rental = {
   riderId?: string | null;
   hubId: string;
   startDate: string;
-  expectedEndDate?: string | null;
   endDate?: string | null;
   activatedAt?: string | null;
   closedAt?: string | null;
@@ -192,16 +191,30 @@ export type Rental = {
   createdAt?: string;
 };
 
+/** One due row per rental (backend RentalDue). */
 export type RentalDue = {
   id: string;
   rentalId: string;
   status: string;
   dueDate: string;
-  periodStart?: string;
-  periodEnd?: string;
+  billedThrough?: string;
   amountDue?: string | number;
   amountCollected?: string | number;
   outstandingAmount?: string | number;
+  waiverAmount?: string | number;
+};
+
+/** Per-period breakdown rebuilt by the dues service. */
+export type RentalDuePeriod = {
+  periodStart: string;
+  periodEnd: string;
+  grossAmount?: string | number;
+  waiverDays?: number;
+  waiverAmount?: string | number;
+  amount?: string | number;
+  paid?: string | number;
+  outstanding?: string | number;
+  status?: string;
 };
 
 export type Collection = {

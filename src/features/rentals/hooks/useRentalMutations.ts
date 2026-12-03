@@ -7,10 +7,12 @@ import {
   generateRentalDues,
   receiveRentalDeposit,
   refundRentalDeposit,
+  setRentalDueWaiver,
   type CloseRentalPayload,
   type CreateRentalPayload,
   type ReceiveDepositPayload,
   type RefundDepositPayload,
+  type RentalDueWaiverPayload,
 } from "../api/rentals.api";
 import { rentalKeys } from "./useRentalsQuery";
 
@@ -63,13 +65,7 @@ export function useRentalMutations() {
         notifyError(getErrorMessage(error, "Failed to close rental")),
     }),
     generateDuesMutation: useMutation({
-      mutationFn: ({
-        id,
-        throughDate,
-      }: {
-        id: string;
-        throughDate?: string;
-      }) => generateRentalDues(id, throughDate ? { throughDate } : {}),
+      mutationFn: ({ id }: { id: string }) => generateRentalDues(id),
       onSuccess: async (result, variables) => {
         await invalidateAll(queryClient, variables.id);
         notifySuccess(
@@ -80,6 +76,21 @@ export function useRentalMutations() {
       },
       onError: (error) =>
         notifyError(getErrorMessage(error, "Failed to generate dues")),
+    }),
+    waiverMutation: useMutation({
+      mutationFn: ({
+        id,
+        payload,
+      }: {
+        id: string;
+        payload: RentalDueWaiverPayload;
+      }) => setRentalDueWaiver(id, payload),
+      onSuccess: async (_data, variables) => {
+        await invalidateAll(queryClient, variables.id);
+        notifySuccess("Waiver applied");
+      },
+      onError: (error) =>
+        notifyError(getErrorMessage(error, "Failed to apply waiver")),
     }),
     receiveDepositMutation: useMutation({
       mutationFn: ({

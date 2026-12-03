@@ -4,8 +4,8 @@ import {
   getDepositLedger,
   getRental,
   getRentalDeposit,
+  getRentalDue,
   listRentalCollections,
-  listRentalDues,
   listRentals,
 } from "../api/rentals.api";
 
@@ -44,7 +44,7 @@ export function useRentalDuesQuery(id: string | null) {
   const { accessToken } = useAuth();
   return useQuery({
     queryKey: rentalKeys.dues(id ?? ""),
-    queryFn: () => listRentalDues(id!, { page: 1, limit: 50 }),
+    queryFn: () => getRentalDue(id!),
     enabled: !!accessToken && !!id,
   });
 }

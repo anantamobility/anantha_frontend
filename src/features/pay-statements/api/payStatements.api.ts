@@ -47,12 +47,21 @@ export type PayStatement = {
   createdAt?: string;
 };
 
+export type ManualDeductionPayload = {
+  lineType: "DEPOSIT_DEDUCTION" | "OTHER_DEDUCTION";
+  amount: string;
+  description: string;
+  rentalId?: string | null;
+  depositId?: string;
+};
+
 export type GeneratePayStatementPayload = {
   riderId: string;
   periodStart: string;
   cycle?: "WEEKLY";
   grossCredits: string;
   earningsReference?: string | null;
+  manualDeductions?: ManualDeductionPayload[];
   notes?: string | null;
 };
 
