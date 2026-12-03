@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/features/shared/context/authContext";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { APP_NAV, type NavLeaf } from "@/features/shared/config/routeConfig";
@@ -16,6 +16,8 @@ import {
   inputClass,
 } from "@/features/shared/components/common";
 
+const SIDEBAR_STORAGE_KEY = "ananta.ops.sidebarOpen";
+
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
     "block rounded-md px-2.5 py-1.5 text-sm transition-ui",
@@ -23,6 +25,16 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
       ? "bg-primary/90 font-medium text-primary-foreground"
       : "text-sidebar-foreground/80 hover:bg-white/10 hover:text-white",
   );
+}
+
+function readSidebarOpen(): boolean {
+  try {
+    const raw = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (raw === null) return true;
+    return raw === "true";
+  } catch {
+    return true;
+  }
 }
 
 export default function AppLayout() {
@@ -33,7 +45,7 @@ export default function AppLayout() {
   const [oldpassword, setOldpassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen);
 
   const groupPaths = useMemo(() => {
     const map = new Map<string, string[]>();
@@ -56,7 +68,7 @@ export default function AppLayout() {
   }, [groupPaths, location.pathname]);
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
-    Database: true,
+    Operations: true,
   }));
 
   useEffect(() => {
@@ -66,8 +78,14 @@ export default function AppLayout() {
   }, [activeGroup]);
 
   useEffect(() => {
-    setMobileNavOpen(false);
-  }, [location.pathname]);
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarOpen));
+    } catch {
+      // ignore quota / private mode
+    }
+  }, [sidebarOpen]);
+
+  const toggleSidebar = () => setSidebarOpen((open) => !open);
 
   const handleLogout = async () => {
     try {
@@ -87,20 +105,26 @@ export default function AppLayout() {
       className={({ isActive }) =>
         cn(navLinkClass({ isActive }), indented && "pl-5")
       }
+      onClick={() => {
+        // On small screens, closing after navigate keeps the overlay out of the way.
+        if (window.matchMedia("(max-width: 767px)").matches) {
+          setSidebarOpen(false);
+        }
+      }}
     >
       {item.label}
     </NavLink>
   );
 
-  const sidebar = (
+  const sidebarBody = (
     <>
-      <div className="border-b border-white/10 px-4 py-4">
+      <div className="shrink-0 border-b border-white/10 px-4 py-4">
         <BrandLogo variant="full" className="w-36 brightness-110" />
         <p className="mt-1.5 text-[11px] uppercase tracking-wide text-white/50">
           Ops Desk
         </p>
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
+      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 py-3">
         {APP_NAV.map((entry) => {
           if (entry.type === "link") {
             if (!canAccessModule(entry.resource)) return null;
@@ -149,7 +173,7 @@ export default function AppLayout() {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 px-3 py-3 text-xs text-white/70">
+      <div className="shrink-0 border-t border-white/10 px-3 py-3 text-xs text-white/70">
         <p className="truncate font-medium text-white">{user?.name}</p>
         <p className="truncate text-white/55">{user?.role}</p>
         <button
@@ -175,38 +199,61 @@ export default function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <aside className="hidden w-56 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        {sidebar}
+    <div className="flex h-svh overflow-hidden bg-background">
+      {/* Desktop: collapsible fixed-height sidebar with own scroll */}
+      <aside
+        id="ops-sidebar"
+        className={cn(
+          "hidden h-full shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out md:flex",
+          sidebarOpen ? "w-56" : "w-0 overflow-hidden",
+        )}
+        aria-hidden={!sidebarOpen}
+      >
+        <div className="flex h-full w-56 flex-col">{sidebarBody}</div>
       </aside>
 
-      {mobileNavOpen ? (
+      {/* Mobile: overlay drawer */}
+      {sidebarOpen ? (
         <div className="fixed inset-0 z-40 flex md:hidden">
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
             aria-label="Close navigation"
-            onClick={() => setMobileNavOpen(false)}
+            onClick={() => setSidebarOpen(false)}
           />
           <aside className="relative z-10 flex h-full w-56 flex-col bg-sidebar text-sidebar-foreground shadow-lg">
-            {sidebar}
+            {sidebarBody}
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-card/80 md:hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 py-2 sm:px-4">
           <button
             type="button"
-            className="rounded-md border border-border px-2.5 py-1.5 text-sm transition-ui hover:bg-muted"
-            onClick={() => setMobileNavOpen(true)}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-sm transition-ui hover:bg-muted"
+            onClick={toggleSidebar}
+            aria-expanded={sidebarOpen}
+            aria-controls="ops-sidebar"
+            title={sidebarOpen ? "Close sidebar" : "Open sidebar"}
           >
-            Menu
+            {sidebarOpen ? (
+              <PanelLeftClose className="h-4 w-4" aria-hidden />
+            ) : (
+              <PanelLeftOpen className="h-4 w-4" aria-hidden />
+            )}
+            <span className="hidden sm:inline">
+              {sidebarOpen ? "Hide menu" : "Show menu"}
+            </span>
           </button>
-          <BrandLogo variant="icon" className="h-7 w-7" />
-          <span className="text-sm font-medium text-foreground">Ops Desk</span>
+          <BrandLogo variant="icon" className="h-7 w-7 md:hidden" />
+          <span className="text-sm font-medium text-foreground md:hidden">
+            Ops Desk
+          </span>
         </header>
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+
+        {/* Page content scrolls independently of the sidebar */}
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

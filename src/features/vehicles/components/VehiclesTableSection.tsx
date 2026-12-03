@@ -61,14 +61,11 @@ export function VehiclesTableSection({
         header: "",
         cell: (row) =>
           canManageMasterData ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="btn-ghost px-1 py-0.5 text-xs"
-                onClick={() => onEdit(row)}
-              >
-                Edit
-              </button>
+            <div
+              className="flex flex-wrap gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <button
                 type="button"
                 className="btn-ghost px-1 py-0.5 text-xs"
@@ -87,7 +84,7 @@ export function VehiclesTableSection({
           ) : null,
       },
     ],
-    [canManageMasterData, onDelete, onEdit, onStatus],
+    [canManageMasterData, onDelete, onStatus],
   );
 
   return (
@@ -127,7 +124,12 @@ export function VehiclesTableSection({
         <LoadingSkeleton />
       ) : (
         <>
-          <DataTable columns={columns} rows={vehicles} rowKey={(row) => row.id} />
+          <DataTable
+            columns={columns}
+            rows={vehicles}
+            rowKey={(row) => row.id}
+            onRowClick={onEdit}
+          />
           <PaginationBar
             page={pagination?.page ?? page}
             totalPages={pagination?.totalPages ?? 1}

@@ -17,6 +17,7 @@ type DataTableProps<T> = {
   rowKey: (row: T) => string;
   emptyTitle?: string;
   emptyDescription?: string;
+  onRowClick?: (row: T) => void;
 };
 
 export function DataTable<T>({
@@ -25,6 +26,7 @@ export function DataTable<T>({
   rowKey,
   emptyTitle,
   emptyDescription,
+  onRowClick,
 }: DataTableProps<T>) {
   if (rows.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
@@ -58,7 +60,23 @@ export function DataTable<T>({
             {rows.map((row) => (
               <tr
                 key={rowKey(row)}
-                className="transition-ui hover:bg-muted/50"
+                className={cn(
+                  "transition-ui hover:bg-muted/50",
+                  onRowClick && "cursor-pointer",
+                )}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
+                tabIndex={onRowClick ? 0 : undefined}
+                role={onRowClick ? "button" : undefined}
               >
                 {columns.map((column) => (
                   <td

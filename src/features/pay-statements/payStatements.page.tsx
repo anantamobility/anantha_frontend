@@ -122,19 +122,6 @@ export default function PayStatementsPage() {
         header: "Status",
         cell: (row) => <StatusBadge status={row.status} />,
       },
-      {
-        id: "actions",
-        header: "",
-        cell: (row) => (
-          <button
-            type="button"
-            className="btn-ghost px-1 py-0.5 text-xs"
-            onClick={() => setDetailId(row.id)}
-          >
-            Open
-          </button>
-        ),
-      },
     ],
     [],
   );
@@ -218,6 +205,7 @@ export default function PayStatementsPage() {
             columns={columns}
             rows={statements}
             rowKey={(row) => row.id}
+            onRowClick={(row) => setDetailId(row.id)}
           />
           <PaginationBar
             page={pagination?.page ?? page}

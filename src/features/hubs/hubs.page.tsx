@@ -61,6 +61,25 @@ export default function HubsPage() {
   const setAddress = (patch: Partial<AddressForm>) =>
     setForm((prev) => ({ ...prev, address: { ...prev.address, ...patch } }));
 
+  const openHubDetail = async (row: Hub) => {
+    try {
+      const detail = await getHub(row.id);
+      setEditing(detail);
+      setForm({
+        name: detail.name,
+        city: detail.city,
+        state: detail.state,
+        contactPhone: detail.contactPhone ?? "",
+        contactEmail: detail.contactEmail ?? "",
+        isActive: detail.isActive,
+        address: addressFromUnknown(detail.address),
+      });
+      setFormOpen(true);
+    } catch (error) {
+      notifyError(getErrorMessage(error, "Failed to load hub"));
+    }
+  };
+
   const columns = useMemo<DataTableColumn<Hub>[]>(
     () => [
       { id: "name", header: "Name", cell: (row) => row.name },
@@ -85,31 +104,11 @@ export default function HubsPage() {
         header: "",
         cell: (row) =>
           canManageMasterData ? (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="btn-ghost px-1 py-0.5 text-xs"
-                onClick={async () => {
-                  try {
-                    const detail = await getHub(row.id);
-                    setEditing(detail);
-                    setForm({
-                      name: detail.name,
-                      city: detail.city,
-                      state: detail.state,
-                      contactPhone: detail.contactPhone ?? "",
-                      contactEmail: detail.contactEmail ?? "",
-                      isActive: detail.isActive,
-                      address: addressFromUnknown(detail.address),
-                    });
-                    setFormOpen(true);
-                  } catch (error) {
-                    notifyError(getErrorMessage(error, "Failed to load hub"));
-                  }
-                }}
-              >
-                Edit
-              </button>
+            <div
+              className="flex gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <button
                 type="button"
                 className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
@@ -195,7 +194,12 @@ export default function HubsPage() {
         <LoadingSkeleton />
       ) : (
         <>
-          <DataTable columns={columns} rows={hubs} rowKey={(row) => row.id} />
+          <DataTable
+            columns={columns}
+            rows={hubs}
+            rowKey={(row) => row.id}
+            onRowClick={(row) => void openHubDetail(row)}
+          />
           <PaginationBar
             page={pagination?.page ?? page}
             totalPages={pagination?.totalPages ?? 1}

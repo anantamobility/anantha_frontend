@@ -73,16 +73,13 @@ export function RentalsTableSection({
       {
         id: "actions",
         header: "",
-        cell: (row) => (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn-ghost px-1 py-0.5 text-xs"
-              onClick={() => onOpenDetail(row.id)}
+        cell: (row) =>
+          canWrite && row.status === "ACTIVE" ? (
+            <div
+              className="flex flex-wrap gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
             >
-              Open
-            </button>
-            {canWrite && row.status === "ACTIVE" ? (
               <button
                 type="button"
                 className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
@@ -90,12 +87,11 @@ export function RentalsTableSection({
               >
                 Close
               </button>
-            ) : null}
-          </div>
-        ),
+            </div>
+          ) : null,
       },
     ],
-    [canWrite, onCloseRental, onOpenDetail],
+    [canWrite, onCloseRental],
   );
 
   return (
@@ -128,7 +124,12 @@ export function RentalsTableSection({
         <LoadingSkeleton />
       ) : (
         <>
-          <DataTable columns={columns} rows={rentals} rowKey={(row) => row.id} />
+          <DataTable
+            columns={columns}
+            rows={rentals}
+            rowKey={(row) => row.id}
+            onRowClick={(row) => onOpenDetail(row.id)}
+          />
           <PaginationBar
             page={pagination?.page ?? page}
             totalPages={pagination?.totalPages ?? 1}

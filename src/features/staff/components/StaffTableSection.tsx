@@ -68,14 +68,11 @@ export function StaffTableSection({
         header: "",
         cell: (row) =>
           canManageMasterData ? (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="btn-ghost px-1 py-0.5 text-xs"
-                onClick={() => onEdit(row)}
-              >
-                Edit
-              </button>
+            <div
+              className="flex gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <button
                 type="button"
                 className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
@@ -87,7 +84,7 @@ export function StaffTableSection({
           ) : null,
       },
     ],
-    [canManageMasterData, onDelete, onEdit],
+    [canManageMasterData, onDelete],
   );
 
   return (
@@ -127,7 +124,12 @@ export function StaffTableSection({
         <LoadingSkeleton />
       ) : (
         <>
-          <DataTable columns={columns} rows={staff} rowKey={(row) => row.id} />
+          <DataTable
+            columns={columns}
+            rows={staff}
+            rowKey={(row) => row.id}
+            onRowClick={onEdit}
+          />
           <PaginationBar
             page={pagination?.page ?? page}
             totalPages={pagination?.totalPages ?? 1}

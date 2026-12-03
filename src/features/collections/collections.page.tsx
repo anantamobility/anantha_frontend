@@ -135,6 +135,14 @@ export default function CollectionsPage() {
     }
   };
 
+  const openCollectionDetail = async (row: Collection) => {
+    try {
+      setDetail(await getCollection(row.id));
+    } catch (error) {
+      notifyError(getErrorMessage(error, "Failed to load collection"));
+    }
+  };
+
   const columns = useMemo<DataTableColumn<Collection>[]>(
     () => [
       {
@@ -161,27 +169,6 @@ export default function CollectionsPage() {
         id: "received",
         header: "Received",
         cell: (row) => row.receivedAt?.slice(0, 10) || "—",
-      },
-      {
-        id: "actions",
-        header: "",
-        cell: (row) => (
-          <button
-            type="button"
-            className="btn-ghost px-1 py-0.5 text-xs"
-            onClick={async () => {
-              try {
-                setDetail(await getCollection(row.id));
-              } catch (error) {
-                notifyError(
-                  getErrorMessage(error, "Failed to load collection"),
-                );
-              }
-            }}
-          >
-            View
-          </button>
-        ),
       },
     ],
     [],
@@ -237,6 +224,7 @@ export default function CollectionsPage() {
       ) : (
         <>
           <DataTable
+            onRowClick={(row) => void openCollectionDetail(row)}
             columns={columns}
             rows={collections}
             rowKey={(row) => row.id}

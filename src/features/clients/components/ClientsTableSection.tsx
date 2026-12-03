@@ -70,50 +70,44 @@ export function ClientsTableSection({
       {
         id: "actions",
         header: "",
-        cell: (row) => (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn-ghost px-1 py-0.5 text-xs"
-              onClick={() => void onOpenDetail(row.id)}
+        cell: (row) =>
+          canWrite ? (
+            <div
+              className="flex flex-wrap gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
             >
-              Open
-            </button>
-            {canWrite ? (
-              <>
-                <button
-                  type="button"
-                  className="btn-ghost px-1 py-0.5 text-xs"
-                  onClick={() => void onEditClient(row)}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost px-1 py-0.5 text-xs"
-                  onClick={() =>
-                    statusMutation.mutate({
-                      id: row.id,
-                      payload: { isActive: !row.isActive },
-                    })
-                  }
-                >
-                  {row.isActive ? "Deactivate" : "Activate"}
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
-                  onClick={() => onDeleteRequest(row.id)}
-                >
-                  Delete
-                </button>
-              </>
-            ) : null}
-          </div>
-        ),
+              <button
+                type="button"
+                className="btn-ghost px-1 py-0.5 text-xs"
+                onClick={() => void onEditClient(row)}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn-ghost px-1 py-0.5 text-xs"
+                onClick={() =>
+                  statusMutation.mutate({
+                    id: row.id,
+                    payload: { isActive: !row.isActive },
+                  })
+                }
+              >
+                {row.isActive ? "Deactivate" : "Activate"}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
+                onClick={() => onDeleteRequest(row.id)}
+              >
+                Delete
+              </button>
+            </div>
+          ) : null,
       },
     ],
-    [canWrite, onDeleteRequest, onEditClient, onOpenDetail, statusMutation],
+    [canWrite, onDeleteRequest, onEditClient, statusMutation],
   );
 
   return (
@@ -149,7 +143,12 @@ export function ClientsTableSection({
         <LoadingSkeleton />
       ) : (
         <>
-          <DataTable columns={columns} rows={clients} rowKey={(row) => row.id} />
+          <DataTable
+            columns={columns}
+            rows={clients}
+            rowKey={(row) => row.id}
+            onRowClick={(row) => void onOpenDetail(row.id)}
+          />
           <PaginationBar
             page={pagination?.page ?? page}
             totalPages={pagination?.totalPages ?? 1}

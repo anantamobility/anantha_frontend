@@ -111,6 +111,30 @@ export default function RateCardsPage() {
   const rateCards = listQuery.data?.rateCards ?? [];
   const pagination = listQuery.data?.pagination;
 
+  const openRateCardDetail = async (row: RateCard) => {
+    try {
+      const detail = await getRateCard(row.id);
+      setEditing(detail);
+      setForm({
+        name: detail.name,
+        code: detail.code,
+        description: detail.description ?? "",
+        rentalType: (detail.rentalType as "B2C" | "B2B") || "",
+        dailyRate: String(detail.dailyRate),
+        weeklyRate: String(detail.weeklyRate ?? ""),
+        fortnightlyRate: String(detail.fortnightlyRate ?? ""),
+        monthlyRate: String(detail.monthlyRate ?? ""),
+        securityDeposit: String(detail.securityDeposit ?? ""),
+        vehicleCategory: detail.vehicleCategory ?? "",
+        termsFields: termsToFields(detail.terms),
+        isActive: detail.isActive,
+      });
+      setFormOpen(true);
+    } catch (error) {
+      notifyError(getErrorMessage(error, "Failed to load rate card"));
+    }
+  };
+
   const columns = useMemo<DataTableColumn<RateCard>[]>(
     () => [
       { id: "code", header: "Code", cell: (row) => row.code },
@@ -133,38 +157,11 @@ export default function RateCardsPage() {
         header: "",
         cell: (row) =>
           canWrite ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="btn-ghost px-1 py-0.5 text-xs"
-                onClick={async () => {
-                  try {
-                    const detail = await getRateCard(row.id);
-                    setEditing(detail);
-                    setForm({
-                      name: detail.name,
-                      code: detail.code,
-                      description: detail.description ?? "",
-                      rentalType: (detail.rentalType as "B2C" | "B2B") || "",
-                      dailyRate: String(detail.dailyRate),
-                      weeklyRate: String(detail.weeklyRate ?? ""),
-                      fortnightlyRate: String(detail.fortnightlyRate ?? ""),
-                      monthlyRate: String(detail.monthlyRate ?? ""),
-                      securityDeposit: String(detail.securityDeposit ?? ""),
-                      vehicleCategory: detail.vehicleCategory ?? "",
-                      termsFields: termsToFields(detail.terms),
-                      isActive: detail.isActive,
-                    });
-                    setFormOpen(true);
-                  } catch (error) {
-                    notifyError(
-                      getErrorMessage(error, "Failed to load rate card"),
-                    );
-                  }
-                }}
-              >
-                Edit
-              </button>
+            <div
+              className="flex flex-wrap gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <button
                 type="button"
                 className="btn-ghost px-1 py-0.5 text-xs"
@@ -269,7 +266,12 @@ export default function RateCardsPage() {
         <LoadingSkeleton />
       ) : (
         <>
-          <DataTable columns={columns} rows={rateCards} rowKey={(r) => r.id} />
+          <DataTable
+            columns={columns}
+            rows={rateCards}
+            rowKey={(r) => r.id}
+            onRowClick={(row) => void openRateCardDetail(row)}
+          />
           <PaginationBar
             page={pagination?.page ?? page}
             totalPages={pagination?.totalPages ?? 1}
