@@ -15,6 +15,11 @@ import {
   FormActions,
   inputClass,
 } from "@/features/shared/components/common";
+import {
+  PageChromeActionsSlot,
+  PageChromeProvider,
+  usePageChrome,
+} from "@/features/shared/layouts/pageChrome";
 
 const SIDEBAR_STORAGE_KEY = "ananta.ops.sidebarOpen";
 
@@ -38,8 +43,17 @@ function readSidebarOpen(): boolean {
 }
 
 export default function AppLayout() {
+  return (
+    <PageChromeProvider>
+      <AppLayoutInner />
+    </PageChromeProvider>
+  );
+}
+
+function AppLayoutInner() {
   const { user, clearSession } = useAuth();
   const { canAccessModule } = useRbac();
+  const { title: pageTitle } = usePageChrome();
   const location = useLocation();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [oldpassword, setOldpassword] = useState("");
@@ -228,11 +242,11 @@ export default function AppLayout() {
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 py-2 sm:px-4">
+        <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 py-2.5 sm:px-4">
           <button
             type="button"
             className={cn(
-              "inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-ui",
+              "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-ui",
               "hover:bg-muted hover:text-foreground",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             )}
@@ -250,10 +264,10 @@ export default function AppLayout() {
               aria-hidden
             />
           </button>
-          <BrandLogo variant="icon" className="h-7 w-7 md:hidden" />
-          <span className="text-sm font-medium text-foreground md:hidden">
-            Ops Desk
-          </span>
+          <h1 className="min-w-0 flex-1 truncate text-page-title text-foreground">
+            {pageTitle ?? "\u00a0"}
+          </h1>
+          <PageChromeActionsSlot className="flex shrink-0 items-center" />
         </header>
 
         {/* Page content scrolls independently of the sidebar */}
