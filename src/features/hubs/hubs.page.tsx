@@ -88,7 +88,7 @@ export default function HubsPage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={async () => {
                   try {
                     const detail = await getHub(row.id);
@@ -112,7 +112,7 @@ export default function HubsPage() {
               </button>
               <button
                 type="button"
-                className="text-xs text-destructive"
+                className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
                 onClick={() => setDeleteId(row.id)}
               >
                 Delete
@@ -167,7 +167,7 @@ export default function HubsPage() {
           canManageMasterData ? (
             <button
               type="button"
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              className="btn-primary"
               onClick={() => {
                 setEditing(null);
                 setForm(EMPTY_FORM);

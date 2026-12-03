@@ -81,7 +81,7 @@ export function ClientDetailPanel({
               <div className="flex justify-end">
                 <button
                   type="button"
-                  className="text-xs text-primary"
+                  className="btn-ghost px-1 py-0.5 text-xs"
                   onClick={onAddContract}
                 >
                   Add contract
@@ -124,7 +124,7 @@ export function ClientDetailPanel({
                           {canWrite ? (
                             <button
                               type="button"
-                              className="text-xs text-primary"
+                              className="btn-ghost px-1 py-0.5 text-xs"
                               onClick={() => onEditContract(contract)}
                             >
                               Edit

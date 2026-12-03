@@ -273,7 +273,7 @@ export function VehicleFormDialog({
             ))}
             <button
               type="button"
-              className="text-xs text-primary"
+              className="btn-ghost px-1 py-0.5 text-xs"
               onClick={() =>
                 setField("tyres", [
                   ...form.tyres,

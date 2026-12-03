@@ -6,6 +6,7 @@ import {
   PaginationBar,
   SearchBar,
   StatusBadge,
+  inputClass,
   type DataTableColumn,
 } from "@/features/shared/components/common";
 import type { AuditLog } from "./api/auditLogs.api";
@@ -70,7 +71,7 @@ export default function AuditLogsPage() {
           />
         </div>
         <input
-          className="h-9 rounded-lg border border-border px-3 text-sm"
+          className={inputClass}
           placeholder="Resource filter (e.g. User)"
           value={resource}
           onChange={(e) => {

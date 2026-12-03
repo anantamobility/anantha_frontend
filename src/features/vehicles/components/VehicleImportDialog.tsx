@@ -124,7 +124,7 @@ export function VehicleImportDialog({
         <>
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary"
             onClick={handleClose}
             disabled={busy}
           >
@@ -132,7 +132,7 @@ export function VehicleImportDialog({
           </button>
           <button
             type="button"
-            className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50"
+            className="btn-primary disabled:opacity-50"
             onClick={handleImport}
             disabled={
               busy ||
@@ -164,7 +164,7 @@ export function VehicleImportDialog({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary"
             onClick={downloadVehicleImportTemplateCsv}
             disabled={busy}
           >
@@ -172,7 +172,7 @@ export function VehicleImportDialog({
           </button>
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary"
             onClick={() => {
               void downloadVehicleImportTemplateXlsx();
             }}

@@ -1,0 +1,48 @@
+---
+description: Ananta Ops Desk visual identity and UI engineering discipline
+globs: anantha_frontend/**/*.{tsx,ts,css}
+alwaysApply: false
+---
+
+# Ananta Ops Desk — frontend aesthetics
+
+Enterprise internal Ops Desk for Ananta Mobility. Prefer clarity, precision, and operational efficiency over decoration.
+
+## Brand tokens (logo palette)
+
+Source: `anantha_frontend/public/ANANTA_Logo-01.svg` — use CSS vars in `src/index.css`.
+
+- Primary actions: `#25644B` (`primary`)
+- Hover/soft green: `#649F42` (`primary-soft`)
+- Lime highlight only: `#AAD037` (`lime`) — sparse accents, never large fills
+- Info / focus / links: `#2264A7` (`accent` / `ring`)
+- Sidebar: `#16352C` (`sidebar`)
+- Canvas: `#F4F6F5` (`background`); surfaces `#FFFFFF` (`card`)
+- Borders: `#D8E0DC`; text `#0F1F1A` / muted `#5C6B64`
+
+Typography: **IBM Plex Sans** only. Use `.tabular-nums` for money and metrics. Never default to Inter, Roboto, Arial, or Segoe for brand UI.
+
+Theme: light ops surface. Do not introduce dark mode or purple-gradient aesthetics.
+
+## Layout and components
+
+- Reuse `shared/components/common/*` (PageHeader, DataTable, FormSection, Field, inputClass, FormActions, dialogs, StatusBadge).
+- Do not invent parallel button/input/card styles on feature pages.
+- Prefer structured tables and forms over nested decorative cards.
+- Status must include a text label (StatusBadge), never color alone.
+- Motion: 150–200ms transitions only; no page-load spectacle.
+
+## Forbidden
+
+- Generic AI admin dashboard clichés (purple-on-white, glassmorphism, glow, oversized heroes)
+- Excessive rounded-full pills and multi-layer shadows
+- Inventing KPIs, charts, or workflows for looks
+- Changing business logic while restyling
+
+## Checklist before shipping UI
+
+1. Looks like professional enterprise software?
+2. Primary task obvious and efficient?
+3. Consistent with shell + shared primitives?
+4. Loading / empty / error / disabled handled?
+5. Functionality unchanged?

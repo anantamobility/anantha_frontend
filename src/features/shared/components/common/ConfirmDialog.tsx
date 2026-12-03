@@ -24,9 +24,25 @@ export function ConfirmDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCancel();
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        className="w-full max-w-md rounded-t-lg border border-border bg-card p-5 shadow-lg sm:rounded-lg"
+      >
+        <h2
+          id="confirm-dialog-title"
+          className="text-section text-foreground sm:text-base"
+        >
+          {title}
+        </h2>
         {description ? (
           <p className="mt-2 text-sm text-muted-foreground">{description}</p>
         ) : null}
@@ -35,7 +51,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary disabled:opacity-60"
           >
             {cancelLabel}
           </button>
@@ -43,9 +59,11 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`rounded-lg px-3 py-2 text-sm text-white disabled:opacity-60 ${
-              destructive ? "bg-destructive" : "bg-primary"
-            }`}
+            className={
+              destructive
+                ? "btn-destructive disabled:opacity-60"
+                : "btn-primary disabled:opacity-60"
+            }
           >
             {loading ? "Working…" : confirmLabel}
           </button>

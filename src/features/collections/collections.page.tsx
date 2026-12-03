@@ -168,7 +168,7 @@ export default function CollectionsPage() {
         cell: (row) => (
           <button
             type="button"
-            className="text-xs text-primary"
+            className="btn-ghost px-1 py-0.5 text-xs"
             onClick={async () => {
               try {
                 setDetail(await getCollection(row.id));
@@ -209,7 +209,7 @@ export default function CollectionsPage() {
           canWrite ? (
             <button
               type="button"
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              className="btn-primary"
               onClick={() => {
                 setForm(EMPTY);
                 setFormOpen(true);
@@ -312,7 +312,7 @@ export default function CollectionsPage() {
                     </p>
                     <button
                       type="button"
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs"
+                      className="btn-secondary py-1.5 text-xs"
                       onClick={() => {
                         void onGenerateDues();
                       }}

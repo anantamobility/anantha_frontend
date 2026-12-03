@@ -180,7 +180,9 @@ export function RentalDetailDialog({
               </p>
               <p>
                 <span className="text-muted-foreground">Deposit required:</span>{" "}
-                {money(detail.securityDepositRequired)}
+                <span className="tabular-nums">
+                  {money(detail.securityDepositRequired)}
+                </span>
               </p>
             </div>
 
@@ -189,7 +191,7 @@ export function RentalDetailDialog({
                 {canWrite && !activeAssignment ? (
                   <button
                     type="button"
-                    className="rounded-lg border border-border px-3 py-1.5 text-sm"
+                    className="btn-secondary py-1.5"
                     onClick={() => {
                       setDeployOutForm({
                         vehicleId: "",
@@ -205,7 +207,7 @@ export function RentalDetailDialog({
                 {canWrite && activeAssignment ? (
                   <button
                     type="button"
-                    className="rounded-lg border border-border px-3 py-1.5 text-sm"
+                    className="btn-secondary py-1.5"
                     onClick={() => {
                       setDeployInForm({
                         inHubId: detail.hubId || "",
@@ -280,7 +282,7 @@ export function RentalDetailDialog({
                 {canWrite ? (
                   <button
                     type="button"
-                    className="rounded-lg border border-border px-3 py-1.5 text-sm"
+                    className="btn-secondary py-1.5"
                     onClick={() =>
                       generateDuesMutation.mutate({ id: detail.id })
                     }
@@ -317,11 +319,13 @@ export function RentalDetailDialog({
                             {due.periodStart?.slice(0, 10)} →{" "}
                             {due.periodEnd?.slice(0, 10)}
                           </td>
-                          <td className="py-2 pr-2">{money(due.amountDue)}</td>
-                          <td className="py-2 pr-2">
+                          <td className="py-2 pr-2 tabular-nums">
+                            {money(due.amountDue)}
+                          </td>
+                          <td className="py-2 pr-2 tabular-nums">
                             {money(due.amountCollected)}
                           </td>
-                          <td className="py-2 pr-2">
+                          <td className="py-2 pr-2 tabular-nums">
                             {money(due.outstandingAmount)}
                           </td>
                           <td className="py-2">
@@ -472,7 +476,7 @@ export function RentalDetailDialog({
                       <div className="flex justify-end">
                         <button
                           type="submit"
-                          className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60"
+                          className="btn-primary disabled:opacity-60"
                           disabled={
                             receiveDepositMutation.isPending ||
                             refundDepositMutation.isPending

@@ -74,7 +74,7 @@ export function ClientsTableSection({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="text-xs text-primary"
+              className="btn-ghost px-1 py-0.5 text-xs"
               onClick={() => void onOpenDetail(row.id)}
             >
               Open
@@ -83,14 +83,14 @@ export function ClientsTableSection({
               <>
                 <button
                   type="button"
-                  className="text-xs text-primary"
+                  className="btn-ghost px-1 py-0.5 text-xs"
                   onClick={() => void onEditClient(row)}
                 >
                   Edit
                 </button>
                 <button
                   type="button"
-                  className="text-xs text-primary"
+                  className="btn-ghost px-1 py-0.5 text-xs"
                   onClick={() =>
                     statusMutation.mutate({
                       id: row.id,
@@ -102,7 +102,7 @@ export function ClientsTableSection({
                 </button>
                 <button
                   type="button"
-                  className="text-xs text-destructive"
+                  className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
                   onClick={() => onDeleteRequest(row.id)}
                 >
                   Delete
@@ -125,7 +125,7 @@ export function ClientsTableSection({
           canWrite ? (
             <button
               type="button"
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              className="btn-primary"
               onClick={onAddClient}
             >
               Add client

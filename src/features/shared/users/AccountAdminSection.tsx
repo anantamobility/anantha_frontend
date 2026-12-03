@@ -95,7 +95,7 @@ export function AccountAdminSection({
         <div className="flex justify-end">
           <button
             type="button"
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60"
+            className="btn-primary py-1.5 disabled:opacity-60"
             disabled={updateMutation.isPending}
             onClick={async () => {
               if (!phoneNumber.trim()) {
@@ -151,7 +151,7 @@ export function AccountAdminSection({
         <div className="flex justify-end">
           <button
             type="button"
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60"
+            className="btn-primary py-1.5 disabled:opacity-60"
             disabled={roleMutation.isPending || !roleId}
             onClick={async () => {
               try {
@@ -201,7 +201,7 @@ export function AccountAdminSection({
         <div className="flex justify-end">
           <button
             type="button"
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60"
+            className="btn-primary py-1.5 disabled:opacity-60"
             disabled={statusMutation.isPending}
             onClick={async () => {
               try {
@@ -226,14 +226,14 @@ export function AccountAdminSection({
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-1.5 text-sm"
+            className="btn-secondary py-1.5"
             onClick={() => setConfirmRevoke(true)}
           >
             Revoke sessions
           </button>
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-1.5 text-sm"
+            className="btn-secondary py-1.5"
             onClick={() => {
               setNewPassword("");
               setResetOpen(true);

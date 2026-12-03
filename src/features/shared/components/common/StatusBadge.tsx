@@ -1,29 +1,49 @@
 import { cn } from "@/features/shared/utils/cn";
 
 const TONE_CLASS: Record<string, string> = {
-  green: "bg-emerald-100 text-emerald-800",
-  blue: "bg-sky-100 text-sky-800",
-  amber: "bg-amber-100 text-amber-900",
-  red: "bg-red-100 text-red-800",
-  slate: "bg-slate-100 text-slate-700",
-  purple: "bg-violet-100 text-violet-800",
+  green: "bg-success/12 text-success ring-1 ring-inset ring-success/20",
+  blue: "bg-info/12 text-info ring-1 ring-inset ring-info/20",
+  amber: "bg-warning/12 text-warning ring-1 ring-inset ring-warning/25",
+  red: "bg-destructive/12 text-destructive ring-1 ring-inset ring-destructive/20",
+  slate: "bg-muted text-muted-foreground ring-1 ring-inset ring-border",
 };
 
 function toneForStatus(status: string): string {
   const value = status.toUpperCase();
-  if (["ACTIVE", "IDLE", "PAID", "CLEARED", "VERIFIED", "COMPLETED"].includes(value)) {
+  if (
+    ["ACTIVE", "IDLE", "PAID", "CLEARED", "VERIFIED", "COMPLETED", "RECEIVED"].includes(
+      value,
+    )
+  ) {
     return "green";
   }
-  if (["DEPLOYED", "PENDING", "DRAFT", "ONBOARDING", "PARTIALLY_PAID"].includes(value)) {
+  if (
+    ["DEPLOYED", "PENDING", "DRAFT", "ONBOARDING", "PARTIALLY_PAID"].includes(
+      value,
+    )
+  ) {
     return "blue";
   }
-  if (["ON_HOLD", "OVERDUE", "UNDER_REPAIR", "SUSPENDED", "PENDING_APPROVAL"].includes(value)) {
+  if (
+    [
+      "ON_HOLD",
+      "OVERDUE",
+      "UNDER_REPAIR",
+      "SUSPENDED",
+      "PENDING_APPROVAL",
+      "IN_SERVICE",
+      "UNDER_REVIEW",
+    ].includes(value)
+  ) {
     return "amber";
   }
-  if (["FAILED", "CANCELLED", "TERMINATED", "OUT_OF_SERVICE", "REVERSED"].includes(value)) {
+  if (
+    ["FAILED", "CANCELLED", "TERMINATED", "OUT_OF_SERVICE", "REVERSED"].includes(
+      value,
+    )
+  ) {
     return "red";
   }
-  if (["IN_SERVICE", "UNDER_REVIEW"].includes(value)) return "purple";
   return "slate";
 }
 
@@ -33,15 +53,17 @@ type StatusBadgeProps = {
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
+  const label = status.replaceAll("_", " ");
   return (
     <span
       className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex max-w-full items-center rounded-md px-2 py-0.5 text-xs font-medium capitalize",
         TONE_CLASS[toneForStatus(status)],
         className,
       )}
+      title={label}
     >
-      {status.replaceAll("_", " ")}
+      {label}
     </span>
   );
 }

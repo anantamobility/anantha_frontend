@@ -22,7 +22,7 @@ export function PaginationBar({
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <p>
+      <p className="tabular-nums">
         Showing {from}–{to} of {total} {itemLabel}
       </p>
       <div className="flex items-center gap-2">
@@ -30,18 +30,18 @@ export function PaginationBar({
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="rounded-md border border-border bg-card px-3 py-1.5 disabled:opacity-40"
+          className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-40"
         >
           Previous
         </button>
-        <span>
+        <span className="tabular-nums text-xs">
           Page {page} / {Math.max(totalPages, 1)}
         </span>
         <button
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="rounded-md border border-border bg-card px-3 py-1.5 disabled:opacity-40"
+          className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-40"
         >
           Next
         </button>

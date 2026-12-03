@@ -62,28 +62,28 @@ export function RidersTableSection({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={() => onEdit(row)}
               >
                 Edit
               </button>
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={() => onStatus(row)}
               >
                 Status
               </button>
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={() => onDocs(row)}
               >
                 Docs
               </button>
               <button
                 type="button"
-                className="text-xs text-destructive"
+                className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
                 onClick={() => onDelete(row.id)}
               >
                 Delete
@@ -105,14 +105,14 @@ export function RidersTableSection({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="rounded-lg border border-border px-3 py-2 text-sm"
+                className="btn-secondary"
                 onClick={onImportClick}
               >
                 Import
               </button>
               <button
                 type="button"
-                className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+                className="btn-primary"
                 onClick={onAddClick}
               >
                 Add rider

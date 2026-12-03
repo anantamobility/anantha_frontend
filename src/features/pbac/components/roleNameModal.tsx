@@ -1,4 +1,5 @@
 import { Loader2, X } from "lucide-react";
+import { inputClass } from "@/features/shared/components/common";
 
 type RoleNameModalProps = {
   open: boolean;
@@ -26,21 +27,27 @@ export default function RoleNameModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 max-md:items-end max-md:p-0">
-      <div className="w-96 max-w-[90vw] rounded-lg border border-border bg-background p-6 shadow-lg">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-md rounded-t-lg border border-border bg-card p-5 shadow-lg sm:rounded-lg">
+        <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+          <h2 className="text-section text-foreground">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground transition hover:text-foreground"
+            className="rounded-md p-1 text-muted-foreground transition-ui hover:bg-muted hover:text-foreground"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="mb-6">
-          <label className="mb-2 block text-sm font-medium text-foreground">
+        <div className="mb-5">
+          <label className="mb-1.5 block text-label text-foreground">
             Role Name
           </label>
           <input
@@ -51,17 +58,17 @@ export default function RoleNameModal({
               if (e.key === "Enter") onSubmit();
             }}
             placeholder="e.g., Supervisor, Analyst"
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            className={inputClass}
             autoFocus
           />
         </div>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded-lg border border-border px-4 py-2 text-foreground transition hover:bg-muted disabled:opacity-50"
+            className="btn-secondary disabled:opacity-50"
           >
             Cancel
           </button>
@@ -69,7 +76,7 @@ export default function RoleNameModal({
             type="button"
             onClick={onSubmit}
             disabled={submitting}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+            className="btn-primary gap-2 disabled:opacity-50"
           >
             {submitting ? <Loader2 size={16} className="animate-spin" /> : null}
             {submitting ? submittingLabel : submitLabel}

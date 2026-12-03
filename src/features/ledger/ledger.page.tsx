@@ -16,7 +16,13 @@ import { useLedgerListQuery } from "./hooks/useLedgerQuery";
 
 function money(value: string | number | null | undefined) {
   if (value == null || value === "") return "—";
-  return String(value);
+  const raw = String(value);
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return raw;
+  return num.toLocaleString("en-IN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 }
 
 export default function LedgerPage() {
@@ -51,6 +57,7 @@ export default function LedgerPage() {
       {
         id: "amount",
         header: "Amount",
+        numeric: true,
         cell: (row) => money(row.amount),
       },
       {

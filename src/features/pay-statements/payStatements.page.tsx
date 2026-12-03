@@ -39,7 +39,13 @@ const STATUS_FILTERS = [
 
 function money(value: string | number | null | undefined) {
   if (value == null || value === "") return "—";
-  return String(value);
+  const raw = String(value);
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return raw;
+  return num.toLocaleString("en-IN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 }
 
 export default function PayStatementsPage() {
@@ -102,11 +108,13 @@ export default function PayStatementsPage() {
       {
         id: "gross",
         header: "Gross",
+        numeric: true,
         cell: (row) => money(row.grossCredits),
       },
       {
         id: "net",
         header: "Net payable",
+        numeric: true,
         cell: (row) => money(row.netPayable),
       },
       {
@@ -120,7 +128,7 @@ export default function PayStatementsPage() {
         cell: (row) => (
           <button
             type="button"
-            className="text-xs text-primary"
+            className="btn-ghost px-1 py-0.5 text-xs"
             onClick={() => setDetailId(row.id)}
           >
             Open
@@ -140,7 +148,7 @@ export default function PayStatementsPage() {
           canWrite ? (
             <button
               type="button"
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              className="btn-primary"
               onClick={() => {
                 setGenerateForm({
                   riderId: riderId || "",
@@ -403,7 +411,7 @@ export default function PayStatementsPage() {
               <div className="flex justify-end">
                 <button
                   type="button"
-                  className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+                  className="btn-primary"
                   onClick={() => {
                     setPayForm({
                       paymentMethod: "UPI",

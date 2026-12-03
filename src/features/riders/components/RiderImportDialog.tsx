@@ -133,7 +133,7 @@ export function RiderImportDialog({ open, onClose }: RiderImportDialogProps) {
         <>
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary"
             onClick={handleClose}
             disabled={busy}
           >
@@ -141,7 +141,7 @@ export function RiderImportDialog({ open, onClose }: RiderImportDialogProps) {
           </button>
           <button
             type="button"
-            className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50"
+            className="btn-primary disabled:opacity-50"
             onClick={handleImport}
             disabled={
               busy ||
@@ -172,7 +172,7 @@ export function RiderImportDialog({ open, onClose }: RiderImportDialogProps) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary"
             onClick={downloadRiderImportTemplateCsv}
             disabled={busy}
           >
@@ -180,7 +180,7 @@ export function RiderImportDialog({ open, onClose }: RiderImportDialogProps) {
           </button>
           <button
             type="button"
-            className="rounded-lg border border-border px-3 py-2 text-sm"
+            className="btn-secondary"
             onClick={() => {
               void downloadRiderImportTemplateXlsx();
             }}

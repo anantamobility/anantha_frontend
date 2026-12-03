@@ -77,7 +77,7 @@ export function RentalsTableSection({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="text-xs text-primary"
+              className="btn-ghost px-1 py-0.5 text-xs"
               onClick={() => onOpenDetail(row.id)}
             >
               Open
@@ -85,7 +85,7 @@ export function RentalsTableSection({
             {canWrite && row.status === "ACTIVE" ? (
               <button
                 type="button"
-                className="text-xs text-destructive"
+                className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
                 onClick={() => onCloseRental(row.id)}
               >
                 Close
@@ -107,7 +107,7 @@ export function RentalsTableSection({
           canWrite ? (
             <button
               type="button"
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              className="btn-primary"
               onClick={onCreateClick}
             >
               Create rental

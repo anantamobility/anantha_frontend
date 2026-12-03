@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/features/shared/utils/cn";
 import { EmptyState } from "./EmptyState";
 
 export type DataTableColumn<T> = {
@@ -6,6 +7,8 @@ export type DataTableColumn<T> = {
   header: string;
   cell: (row: T) => ReactNode;
   className?: string;
+  align?: "left" | "right" | "center";
+  numeric?: boolean;
 };
 
 type DataTableProps<T> = {
@@ -28,13 +31,24 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="overflow-x-auto">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="sticky top-0 z-10 border-b border-border bg-muted/80 text-[11px] uppercase tracking-wide text-muted-foreground backdrop-blur">
             <tr>
               {columns.map((column) => (
-                <th key={column.id} className={`px-4 py-3 font-semibold ${column.className ?? ""}`}>
+                <th
+                  key={column.id}
+                  className={cn(
+                    "px-3 py-2.5 font-semibold",
+                    column.align === "right" || column.numeric
+                      ? "text-right"
+                      : column.align === "center"
+                        ? "text-center"
+                        : "text-left",
+                    column.className,
+                  )}
+                >
                   {column.header}
                 </th>
               ))}
@@ -42,9 +56,21 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-muted/40">
+              <tr
+                key={rowKey(row)}
+                className="transition-ui hover:bg-muted/50"
+              >
                 {columns.map((column) => (
-                  <td key={column.id} className={`px-4 py-3 align-middle ${column.className ?? ""}`}>
+                  <td
+                    key={column.id}
+                    className={cn(
+                      "px-3 py-2 align-middle",
+                      (column.align === "right" || column.numeric) &&
+                        "text-right tabular-nums",
+                      column.align === "center" && "text-center",
+                      column.className,
+                    )}
+                  >
                     {column.cell(row)}
                   </td>
                 ))}

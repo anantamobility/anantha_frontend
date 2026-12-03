@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import { cn } from "@/features/shared/utils/cn";
+import { inputClass } from "./FormSection";
 
 type SearchBarProps = {
   value: string;
@@ -25,7 +26,7 @@ export function SearchBar({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-lg border border-border bg-card pl-8 pr-3 text-sm outline-none ring-primary/30 focus:ring-2"
+        className={cn(inputClass, "pl-8")}
       />
     </div>
   );

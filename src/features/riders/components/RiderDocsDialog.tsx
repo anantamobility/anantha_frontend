@@ -90,7 +90,7 @@ export function RiderDocsDialog({
             {documents.map((doc) => (
               <li
                 key={doc.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-2 btn-secondary"
               >
                 <div>
                   <p className="font-medium">{doc.title}</p>
@@ -99,7 +99,7 @@ export function RiderDocsDialog({
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className="text-xs text-primary"
+                    className="btn-ghost px-1 py-0.5 text-xs"
                     onClick={() =>
                       downloadRiderDocument(
                         target!.id,
@@ -114,7 +114,7 @@ export function RiderDocsDialog({
                   </button>
                   <button
                     type="button"
-                    className="text-xs text-destructive"
+                    className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
                     onClick={async () => {
                       await deleteDocumentMutation.mutateAsync({
                         riderId: target!.id,

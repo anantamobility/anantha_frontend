@@ -136,7 +136,7 @@ export default function RateCardsPage() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={async () => {
                   try {
                     const detail = await getRateCard(row.id);
@@ -167,7 +167,7 @@ export default function RateCardsPage() {
               </button>
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={() =>
                   statusMutation.mutate({
                     id: row.id,
@@ -179,7 +179,7 @@ export default function RateCardsPage() {
               </button>
               <button
                 type="button"
-                className="text-xs text-destructive"
+                className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
                 onClick={() => setDeleteId(row.id)}
               >
                 Delete
@@ -243,7 +243,7 @@ export default function RateCardsPage() {
           canWrite ? (
             <button
               type="button"
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              className="btn-primary"
               onClick={() => {
                 setEditing(null);
                 setForm(EMPTY);
@@ -405,7 +405,7 @@ export default function RateCardsPage() {
               </p>
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="btn-ghost px-1 py-0.5 text-xs"
                 onClick={() =>
                   setForm((prev) => ({
                     ...prev,
