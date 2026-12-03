@@ -23,8 +23,7 @@ export default function RentalsPage() {
 
   const listQuery = useRentalsListQuery(page, 20, search);
   const detailQueries = useRentalDetailQueries(detailId);
-  const { clientsQuery, hubsQuery, ridersQuery, vehiclesQuery } =
-    useRentalFormLookups(formOpen);
+  const { clientsQuery, hubsQuery, ridersQuery } = useRentalFormLookups(formOpen);
   const {
     createMutation,
     closeMutation,
@@ -49,9 +48,7 @@ export default function RentalsPage() {
           ? form.riderId
           : emptyToNull(form.riderId) || null,
       hubId: form.hubId,
-      vehicleId: form.vehicleId,
       startDate: form.startDate,
-      expectedEndDate: emptyToNull(form.expectedEndDate),
       collectionPeriod: form.collectionPeriod,
       securityDepositAmount: form.securityDepositAmount.trim() || "0",
       manualPricing: {
@@ -101,7 +98,6 @@ export default function RentalsPage() {
         clientsQuery={clientsQuery}
         hubsQuery={hubsQuery}
         ridersQuery={ridersQuery}
-        vehiclesQuery={vehiclesQuery}
         loading={createMutation.isPending}
         onClose={() => setFormOpen(false)}
         onSubmit={submitCreate}

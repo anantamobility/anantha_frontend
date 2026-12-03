@@ -23,9 +23,7 @@ export type CreateRentalPayload = {
   clientId: string;
   riderId?: string | null;
   hubId: string;
-  vehicleId: string;
   startDate: string;
-  expectedEndDate?: string | null;
   collectionPeriod: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
   securityDepositAmount: string;
   manualPricing: ManualPricingPayload;

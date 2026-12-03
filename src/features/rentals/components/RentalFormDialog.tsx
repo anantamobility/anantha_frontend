@@ -6,7 +6,7 @@ import {
   FormSection,
   inputClass,
 } from "@/features/shared/components/common";
-import type { Client, Hub, Rider, Vehicle } from "@/features/shared/entities";
+import type { Client, Hub, Rider } from "@/features/shared/entities";
 import type { RentalCreateFormState } from "../constants";
 
 type RentalFormDialogProps = {
@@ -16,7 +16,6 @@ type RentalFormDialogProps = {
   clientsQuery: UseQueryResult<{ clients: Client[] }>;
   hubsQuery: UseQueryResult<{ hubs: Hub[] }>;
   ridersQuery: UseQueryResult<{ riders: Rider[] }>;
-  vehiclesQuery: UseQueryResult<{ vehicles: Vehicle[] }>;
   loading: boolean;
   onClose: () => void;
   onSubmit: (event: React.FormEvent) => void;
@@ -29,17 +28,13 @@ export function RentalFormDialog({
   clientsQuery,
   hubsQuery,
   ridersQuery,
-  vehiclesQuery,
   loading,
   onClose,
   onSubmit,
 }: RentalFormDialogProps) {
-  // Why: backend create requires ACTIVE rider + IDLE vehicle (409 otherwise).
+  // Why: backend create requires ACTIVE rider (409 otherwise).
   const activeRiders = (ridersQuery.data?.riders ?? []).filter(
     (rider) => rider.status === "ACTIVE",
-  );
-  const idleVehicles = (vehiclesQuery.data?.vehicles ?? []).filter(
-    (vehicle) => vehicle.status === "IDLE" || !vehicle.status,
   );
 
   return (
@@ -152,29 +147,10 @@ export function RentalFormDialog({
                 ))}
               </select>
             </Field>
-            <Field label="Vehicle">
-              <select
-                className={inputClass}
-                value={form.vehicleId}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, vehicleId: e.target.value }))
-                }
-                required
-              >
-                <option value="">Select vehicle</option>
-                {idleVehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.registrationNumber}
-                  </option>
-                ))}
-              </select>
-              {idleVehicles.length === 0 ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  No IDLE vehicles available for assignment.
-                </p>
-              ) : null}
-            </Field>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Assign a vehicle with Deploy out after create.
+          </p>
         </FormSection>
 
         <FormSection title="Schedule & pricing">
@@ -188,19 +164,6 @@ export function RentalFormDialog({
                   setForm((prev) => ({ ...prev, startDate: e.target.value }))
                 }
                 required
-              />
-            </Field>
-            <Field label="Expected end">
-              <input
-                type="date"
-                className={inputClass}
-                value={form.expectedEndDate}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    expectedEndDate: e.target.value,
-                  }))
-                }
               />
             </Field>
             <Field label="Collection period">

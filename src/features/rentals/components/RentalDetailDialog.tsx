@@ -227,7 +227,8 @@ export function RentalDetailDialog({
                 </p>
               ) : (
                 <p className="mb-2 text-sm text-muted-foreground">
-                  No active vehicle assignment.
+                  No active vehicle assignment. Use Deploy out to assign a
+                  vehicle.
                 </p>
               )}
               {deploymentsQuery.isLoading ? (
