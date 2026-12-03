@@ -29,6 +29,7 @@ export default function RentalsPage() {
     closeMutation,
     generateDuesMutation,
     waiverMutation,
+    createCollectionMutation,
     receiveDepositMutation,
     refundDepositMutation,
   } = useRentalMutations();
@@ -110,6 +111,7 @@ export default function RentalsPage() {
         queries={detailQueries}
         generateDuesMutation={generateDuesMutation}
         waiverMutation={waiverMutation}
+        createCollectionMutation={createCollectionMutation}
         receiveDepositMutation={receiveDepositMutation}
         refundDepositMutation={refundDepositMutation}
         deployOutMutation={deployOutMutation}

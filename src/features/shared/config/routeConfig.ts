@@ -19,7 +19,6 @@ export const APP_NAV: NavEntry[] = [
     label: "Operations",
     children: [
       { label: "Rentals", path: "/rentals", resource: "rental" },
-      { label: "Collections", path: "/collections", resource: "collection" },
       { label: "Ledger", path: "/ledger", resource: "ledgerEntry" },
       {
         label: "Pay statements",

@@ -48,6 +48,21 @@ export type RentalDueWaiverPayload = {
   reason?: string | null;
 };
 
+export type CreateCollectionPayload = {
+  rentalDueId: string;
+  amount: string;
+  paymentMethod:
+    | "CASH"
+    | "UPI"
+    | "CARD"
+    | "BANK_TRANSFER"
+    | "CHEQUE"
+    | "OTHER";
+  referenceNumber?: string | null;
+  receivedAt?: string;
+  notes?: string | null;
+};
+
 export type ReceiveDepositPayload = {
   amount: string;
   paymentMethod:
@@ -148,6 +163,11 @@ export async function listRentalCollections(
   return unwrapData<{ collections: Collection[]; pagination: PaginationMeta }>(
     response.data,
   );
+}
+
+export async function createCollection(payload: CreateCollectionPayload) {
+  const response = await apiClient.post("/collections", payload);
+  return unwrapData<{ collection: Collection }>(response.data).collection;
 }
 
 export async function getRentalDeposit(id: string) {

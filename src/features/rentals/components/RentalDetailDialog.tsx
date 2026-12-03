@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDeploymentMutations } from "@/features/deployments/hooks/useDeploymentMutations";
 import {
   useHubsQuery,
@@ -15,9 +15,11 @@ import {
 } from "@/features/shared/components/common";
 import { emptyToNull } from "@/features/shared/utils/formValues";
 import {
+  INITIAL_COLLECTION_FORM,
   INITIAL_DEPLOY_IN_FORM,
   INITIAL_DEPLOY_OUT_FORM,
   INITIAL_DEPOSIT_FORM,
+  type CollectionFormState,
   type DeployInFormState,
   type DeployOutFormState,
   type DepositFormState,
@@ -36,6 +38,7 @@ type RentalDetailDialogProps = {
   queries: RentalDetailQueries;
   generateDuesMutation: RentalMutations["generateDuesMutation"];
   waiverMutation: RentalMutations["waiverMutation"];
+  createCollectionMutation: RentalMutations["createCollectionMutation"];
   receiveDepositMutation: RentalMutations["receiveDepositMutation"];
   refundDepositMutation: RentalMutations["refundDepositMutation"];
   deployOutMutation: DeploymentMutations["deployOutMutation"];
@@ -49,6 +52,7 @@ export function RentalDetailDialog({
   queries,
   generateDuesMutation,
   waiverMutation,
+  createCollectionMutation,
   receiveDepositMutation,
   refundDepositMutation,
   deployOutMutation,
@@ -66,6 +70,9 @@ export function RentalDetailDialog({
 
   const [depositForm, setDepositForm] =
     useState<DepositFormState>(INITIAL_DEPOSIT_FORM);
+  const [collectionForm, setCollectionForm] = useState<CollectionFormState>(
+    INITIAL_COLLECTION_FORM,
+  );
   const [deployOutOpen, setDeployOutOpen] = useState(false);
   const [deployOutForm, setDeployOutForm] =
     useState<DeployOutFormState>(INITIAL_DEPLOY_OUT_FORM);
@@ -77,6 +84,23 @@ export function RentalDetailDialog({
   );
   const [waiverDays, setWaiverDays] = useState("");
   const [waiverReason, setWaiverReason] = useState("");
+
+  const rentalDue = duesQuery.data?.rentalDue ?? null;
+
+  useEffect(() => {
+    if (!detailId) {
+      setCollectionForm(INITIAL_COLLECTION_FORM);
+      return;
+    }
+    const outstanding = rentalDue?.outstandingAmount;
+    setCollectionForm({
+      ...INITIAL_COLLECTION_FORM,
+      amount:
+        outstanding != null && outstanding !== ""
+          ? String(outstanding)
+          : "",
+    });
+  }, [detailId, rentalDue?.id, rentalDue?.outstandingAmount]);
 
   // Why: deploy dialogs need hub/vehicle lists independently of the create-rental form.
   const deployLookupsNeeded =
@@ -514,6 +538,112 @@ export function RentalDetailDialog({
             </FormSection>
 
             <FormSection title="Collections on this rental">
+              {canWrite ? (
+                rentalDue ? (
+                  <form
+                    className="mb-4 space-y-3"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      if (!detailId || !rentalDue) return;
+                      try {
+                        await createCollectionMutation.mutateAsync({
+                          rentalId: detailId,
+                          payload: {
+                            rentalDueId: rentalDue.id,
+                            amount: collectionForm.amount.trim(),
+                            paymentMethod: collectionForm.paymentMethod,
+                            referenceNumber: emptyToNull(
+                              collectionForm.referenceNumber,
+                            ),
+                            notes: emptyToNull(collectionForm.notes),
+                          },
+                        });
+                        setCollectionForm((prev) => ({
+                          ...INITIAL_COLLECTION_FORM,
+                          paymentMethod: prev.paymentMethod,
+                        }));
+                      } catch {
+                        // mutation notifies
+                      }
+                    }}
+                  >
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="Amount">
+                        <input
+                          className={inputClass}
+                          value={collectionForm.amount}
+                          onChange={(e) =>
+                            setCollectionForm((prev) => ({
+                              ...prev,
+                              amount: e.target.value,
+                            }))
+                          }
+                          required
+                        />
+                      </Field>
+                      <Field label="Payment method">
+                        <select
+                          className={inputClass}
+                          value={collectionForm.paymentMethod}
+                          onChange={(e) =>
+                            setCollectionForm((prev) => ({
+                              ...prev,
+                              paymentMethod: e.target
+                                .value as typeof prev.paymentMethod,
+                            }))
+                          }
+                        >
+                          <option value="CASH">Cash</option>
+                          <option value="UPI">UPI</option>
+                          <option value="CARD">Card</option>
+                          <option value="BANK_TRANSFER">Bank transfer</option>
+                          <option value="CHEQUE">Cheque</option>
+                          <option value="OTHER">Other</option>
+                        </select>
+                      </Field>
+                      <Field label="Reference">
+                        <input
+                          className={inputClass}
+                          value={collectionForm.referenceNumber}
+                          onChange={(e) =>
+                            setCollectionForm((prev) => ({
+                              ...prev,
+                              referenceNumber: e.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Notes">
+                      <textarea
+                        className={inputClass}
+                        rows={2}
+                        value={collectionForm.notes}
+                        onChange={(e) =>
+                          setCollectionForm((prev) => ({
+                            ...prev,
+                            notes: e.target.value,
+                          }))
+                        }
+                      />
+                    </Field>
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        className="btn-primary disabled:opacity-60"
+                        disabled={createCollectionMutation.isPending}
+                      >
+                        Record collection
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="mb-3 text-sm text-muted-foreground">
+                    Generate dues above before recording a collection.
+                  </p>
+                )
+              ) : null}
+
               {collectionsQuery.isLoading ? (
                 <LoadingSkeleton />
               ) : (collectionsQuery.data?.collections ?? []).length === 0 ? (

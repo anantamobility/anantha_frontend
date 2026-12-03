@@ -56,3 +56,18 @@ export const INITIAL_DEPLOY_IN_FORM = {
 };
 
 export type DeployInFormState = typeof INITIAL_DEPLOY_IN_FORM;
+
+export const INITIAL_COLLECTION_FORM = {
+  amount: "",
+  paymentMethod: "CASH" as
+    | "CASH"
+    | "UPI"
+    | "CARD"
+    | "BANK_TRANSFER"
+    | "CHEQUE"
+    | "OTHER",
+  referenceNumber: "",
+  notes: "",
+};
+
+export type CollectionFormState = typeof INITIAL_COLLECTION_FORM;

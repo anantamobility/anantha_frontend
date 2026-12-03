@@ -3,12 +3,14 @@ import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError, notifySuccess } from "@/features/shared/utils/notify";
 import {
   closeRental,
+  createCollection,
   createRental,
   generateRentalDues,
   receiveRentalDeposit,
   refundRentalDeposit,
   setRentalDueWaiver,
   type CloseRentalPayload,
+  type CreateCollectionPayload,
   type CreateRentalPayload,
   type ReceiveDepositPayload,
   type RefundDepositPayload,
@@ -121,6 +123,21 @@ export function useRentalMutations() {
       },
       onError: (error) =>
         notifyError(getErrorMessage(error, "Failed to refund deposit")),
+    }),
+    createCollectionMutation: useMutation({
+      mutationFn: ({
+        rentalId: _rentalId,
+        payload,
+      }: {
+        rentalId: string;
+        payload: CreateCollectionPayload;
+      }) => createCollection(payload),
+      onSuccess: async (_data, variables) => {
+        await invalidateAll(queryClient, variables.rentalId);
+        notifySuccess("Collection recorded");
+      },
+      onError: (error) =>
+        notifyError(getErrorMessage(error, "Failed to record collection")),
     }),
   };
 }
