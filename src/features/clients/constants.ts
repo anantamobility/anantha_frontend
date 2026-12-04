@@ -18,7 +18,7 @@ export const EMPTY_CONTRACT = {
   vehicleModels: "",
   dailyRate: "",
   securityDeposit: "",
-  billingFrequency: "MONTHLY" as "WEEKLY" | "FORTNIGHTLY" | "MONTHLY",
+  billingFrequency: "MONTHLY" as "WEEKLY" | "MONTHLY",
   minBillingDays: "",
   graceDays: "",
   paymentTermsDays: "",

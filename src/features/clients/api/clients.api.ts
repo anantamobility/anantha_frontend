@@ -31,7 +31,7 @@ export type ClientContractPayload = {
   vehicleModels: string[];
   dailyRate: string;
   securityDeposit?: string | null;
-  billingFrequency: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
+  billingFrequency: "WEEKLY" | "MONTHLY";
   minBillingDays?: number | null;
   graceDays?: number | null;
   paymentTermsDays?: number | null;

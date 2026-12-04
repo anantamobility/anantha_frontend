@@ -49,11 +49,6 @@ export type DeployInPayload = {
   inHubId: string;
   endDate?: string;
   endOdometer?: number;
-  vehicleReturnStatus?:
-    | "IDLE"
-    | "IN_SERVICE"
-    | "UNDER_REPAIR"
-    | "OUT_OF_SERVICE";
 };
 
 export async function listDeployments(

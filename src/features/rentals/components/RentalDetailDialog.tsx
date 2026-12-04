@@ -255,7 +255,6 @@ export function RentalDetailDialog({
                       setDeployInForm({
                         inHubId: detail.hubId || "",
                         endOdometer: "",
-                        vehicleReturnStatus: "IDLE",
                       });
                       setDeployInOpen(true);
                     }}
@@ -1004,7 +1003,6 @@ export function RentalDetailDialog({
                   endOdometer: deployInForm.endOdometer.trim()
                     ? Number.parseInt(deployInForm.endOdometer, 10)
                     : undefined,
-                  vehicleReturnStatus: deployInForm.vehicleReturnStatus,
                 },
               });
               setDeployInOpen(false);
@@ -1051,24 +1049,6 @@ export function RentalDetailDialog({
                 }))
               }
             />
-          </Field>
-          <Field label="Vehicle return status">
-            <select
-              className={inputClass}
-              value={deployInForm.vehicleReturnStatus}
-              onChange={(e) =>
-                setDeployInForm((prev) => ({
-                  ...prev,
-                  vehicleReturnStatus: e.target
-                    .value as typeof prev.vehicleReturnStatus,
-                }))
-              }
-            >
-              <option value="IDLE">IDLE</option>
-              <option value="IN_SERVICE">IN_SERVICE</option>
-              <option value="UNDER_REPAIR">UNDER_REPAIR</option>
-              <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
-            </select>
           </Field>
           <div className="flex justify-end">
             <FormActions

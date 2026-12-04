@@ -7,9 +7,9 @@ export type RateCardPayload = {
   code?: string;
   description?: string | null;
   rentalType?: "B2C" | "B2B" | null;
+  collectionPeriod?: "WEEKLY" | "MONTHLY";
   dailyRate: string;
   weeklyRate?: string | null;
-  fortnightlyRate?: string | null;
   monthlyRate?: string | null;
   securityDeposit?: string | null;
   vehicleCategory?: string | null;

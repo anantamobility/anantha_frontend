@@ -35,9 +35,9 @@ const EMPTY = {
   code: "",
   description: "",
   rentalType: "" as "" | "B2C" | "B2B",
+  collectionPeriod: "WEEKLY" as "WEEKLY" | "MONTHLY",
   dailyRate: "250",
   weeklyRate: "1500",
-  fortnightlyRate: "",
   monthlyRate: "",
   securityDeposit: "3000",
   vehicleCategory: "",
@@ -120,9 +120,10 @@ export default function RateCardsPage() {
         code: detail.code,
         description: detail.description ?? "",
         rentalType: (detail.rentalType as "B2C" | "B2B") || "",
+        collectionPeriod:
+          detail.collectionPeriod === "MONTHLY" ? "MONTHLY" : "WEEKLY",
         dailyRate: String(detail.dailyRate),
         weeklyRate: String(detail.weeklyRate ?? ""),
-        fortnightlyRate: String(detail.fortnightlyRate ?? ""),
         monthlyRate: String(detail.monthlyRate ?? ""),
         securityDeposit: String(detail.securityDeposit ?? ""),
         vehicleCategory: detail.vehicleCategory ?? "",
@@ -140,6 +141,11 @@ export default function RateCardsPage() {
       { id: "code", header: "Code", cell: (row) => row.code },
       { id: "name", header: "Name", cell: (row) => row.name },
       { id: "type", header: "Type", cell: (row) => row.rentalType || "—" },
+      {
+        id: "period",
+        header: "Period",
+        cell: (row) => row.collectionPeriod || "WEEKLY",
+      },
       {
         id: "daily",
         header: "Daily",
@@ -210,9 +216,9 @@ export default function RateCardsPage() {
       name: form.name.trim(),
       description: emptyToNull(form.description),
       rentalType: form.rentalType || null,
+      collectionPeriod: form.collectionPeriod,
       dailyRate: form.dailyRate,
       weeklyRate: emptyToNull(form.weeklyRate),
-      fortnightlyRate: emptyToNull(form.fortnightlyRate),
       monthlyRate: emptyToNull(form.monthlyRate),
       securityDeposit: emptyToNull(form.securityDeposit),
       vehicleCategory: emptyToNull(form.vehicleCategory),
@@ -337,6 +343,22 @@ export default function RateCardsPage() {
                   <option value="B2B">B2B</option>
                 </select>
               </Field>
+              <Field label="Collection period">
+                <select
+                  className={inputClass}
+                  value={form.collectionPeriod}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      collectionPeriod: e.target.value as "WEEKLY" | "MONTHLY",
+                    }))
+                  }
+                  required
+                >
+                  <option value="WEEKLY">Weekly</option>
+                  <option value="MONTHLY">Monthly</option>
+                </select>
+              </Field>
               <Field label="Vehicle category">
                 <input
                   className={inputClass}
@@ -367,15 +389,6 @@ export default function RateCardsPage() {
                   value={form.weeklyRate}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, weeklyRate: e.target.value }))
-                  }
-                />
-              </Field>
-              <Field label="Fortnightly">
-                <input
-                  className={inputClass}
-                  value={form.fortnightlyRate}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, fortnightlyRate: e.target.value }))
                   }
                 />
               </Field>

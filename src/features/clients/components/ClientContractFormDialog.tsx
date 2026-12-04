@@ -28,10 +28,7 @@ export function contractToForm(
   contract: ClientContract,
 ): ContractFormState {
   const billingFrequency: ContractFormState["billingFrequency"] =
-    contract.billingFrequency === "WEEKLY" ||
-    contract.billingFrequency === "FORTNIGHTLY"
-      ? contract.billingFrequency
-      : "MONTHLY";
+    contract.billingFrequency === "WEEKLY" ? "WEEKLY" : "MONTHLY";
 
   return {
     contractNumber: contract.contractNumber,
@@ -191,16 +188,12 @@ export function ClientContractFormDialog({
                 onChange={(e) =>
                   setContractForm((prev) => ({
                     ...prev,
-                    billingFrequency: e.target.value as
-                      | "WEEKLY"
-                      | "FORTNIGHTLY"
-                      | "MONTHLY",
+                    billingFrequency: e.target.value as "WEEKLY" | "MONTHLY",
                   }))
                 }
                 required
               >
                 <option value="WEEKLY">Weekly</option>
-                <option value="FORTNIGHTLY">Fortnightly</option>
                 <option value="MONTHLY">Monthly</option>
               </select>
             </Field>

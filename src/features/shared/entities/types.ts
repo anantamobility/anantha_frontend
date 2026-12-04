@@ -113,9 +113,9 @@ export type RateCard = {
   name: string;
   description?: string | null;
   rentalType?: string | null;
+  collectionPeriod?: "WEEKLY" | "MONTHLY" | string;
   dailyRate: string | number;
   weeklyRate?: string | number | null;
-  fortnightlyRate?: string | number | null;
   monthlyRate?: string | number | null;
   securityDeposit?: string | number | null;
   vehicleCategory?: string | null;
@@ -135,7 +135,7 @@ export type ClientContract = {
   vehicleModels: string[];
   dailyRate: string | number;
   securityDeposit?: string | number | null;
-  billingFrequency: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | string;
+  billingFrequency: "WEEKLY" | "MONTHLY" | string;
   minBillingDays?: number | null;
   graceDays?: number | null;
   paymentTermsDays?: number | null;

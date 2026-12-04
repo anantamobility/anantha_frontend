@@ -5,13 +5,9 @@ export const EMPTY_CREATE = {
   clientId: "",
   riderId: "",
   hubId: "",
+  vehicleId: "",
+  rateCardId: "",
   startDate: new Date().toISOString().slice(0, 10),
-  collectionPeriod: "MONTHLY" as "WEEKLY" | "FORTNIGHTLY" | "MONTHLY",
-  securityDepositAmount: "0",
-  dailyRate: "",
-  weeklyRate: "",
-  fortnightlyRate: "",
-  monthlyRate: "",
   notes: "",
 };
 
@@ -48,11 +44,6 @@ export type DeployOutFormState = typeof INITIAL_DEPLOY_OUT_FORM;
 export const INITIAL_DEPLOY_IN_FORM = {
   inHubId: "",
   endOdometer: "",
-  vehicleReturnStatus: "IDLE" as
-    | "IDLE"
-    | "IN_SERVICE"
-    | "UNDER_REPAIR"
-    | "OUT_OF_SERVICE",
 };
 
 export type DeployInFormState = typeof INITIAL_DEPLOY_IN_FORM;

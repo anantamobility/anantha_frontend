@@ -23,7 +23,13 @@ export default function RentalsPage() {
 
   const listQuery = useRentalsListQuery(page, 20, search);
   const detailQueries = useRentalDetailQueries(detailId);
-  const { clientsQuery, hubsQuery, ridersQuery } = useRentalFormLookups(formOpen);
+  const {
+    clientsQuery,
+    hubsQuery,
+    ridersQuery,
+    vehiclesQuery,
+    rateCardsQuery,
+  } = useRentalFormLookups(formOpen);
   const {
     createMutation,
     closeMutation,
@@ -50,16 +56,9 @@ export default function RentalsPage() {
           ? form.riderId
           : emptyToNull(form.riderId) || null,
       hubId: form.hubId,
+      vehicleId: form.vehicleId,
+      rateCardId: form.rateCardId,
       startDate: form.startDate,
-      collectionPeriod: form.collectionPeriod,
-      securityDepositAmount: form.securityDepositAmount.trim() || "0",
-      manualPricing: {
-        dailyRate: form.dailyRate.trim(),
-        weeklyRate: emptyToNull(form.weeklyRate),
-        fortnightlyRate: emptyToNull(form.fortnightlyRate),
-        monthlyRate: emptyToNull(form.monthlyRate),
-        securityDeposit: emptyToNull(form.securityDepositAmount),
-      },
       notes: emptyToNull(form.notes),
     };
     try {
@@ -97,12 +96,22 @@ export default function RentalsPage() {
         open={formOpen}
         form={form}
         setForm={setForm}
-        clientsQuery={clientsQuery}
-        hubsQuery={hubsQuery}
-        ridersQuery={ridersQuery}
-        loading={createMutation.isPending}
-        onClose={() => setFormOpen(false)}
+        onOpenChange={(open) => {
+          setFormOpen(open);
+          if (!open) setForm(EMPTY_CREATE);
+        }}
         onSubmit={submitCreate}
+        clients={clientsQuery.data?.clients ?? []}
+        hubs={hubsQuery.data?.hubs ?? []}
+        riders={ridersQuery.data?.riders ?? []}
+        vehicles={vehiclesQuery.data?.vehicles ?? []}
+        rateCards={rateCardsQuery.data?.rateCards ?? []}
+        clientsLoading={clientsQuery.isLoading}
+        hubsLoading={hubsQuery.isLoading}
+        ridersLoading={ridersQuery.isLoading}
+        vehiclesLoading={vehiclesQuery.isLoading}
+        rateCardsLoading={rateCardsQuery.isLoading}
+        isPending={createMutation.isPending}
       />
 
       <RentalDetailDialog

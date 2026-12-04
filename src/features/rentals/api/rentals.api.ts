@@ -8,15 +8,6 @@ import type {
   RentalDuePeriod,
 } from "@/features/shared/entities";
 
-export type ManualPricingPayload = {
-  dailyRate: string;
-  weeklyRate?: string | null;
-  fortnightlyRate?: string | null;
-  monthlyRate?: string | null;
-  securityDeposit?: string | null;
-  notes?: string | null;
-};
-
 export type CreateRentalPayload = {
   rentalType: "B2C" | "B2B";
   b2cMode?: "AML_RIDER" | "INDIVIDUAL_RIDER" | null;
@@ -24,10 +15,9 @@ export type CreateRentalPayload = {
   clientId: string;
   riderId?: string | null;
   hubId: string;
+  vehicleId: string;
+  rateCardId: string;
   startDate: string;
-  collectionPeriod: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
-  securityDepositAmount: string;
-  manualPricing: ManualPricingPayload;
   notes?: string | null;
 };
 
