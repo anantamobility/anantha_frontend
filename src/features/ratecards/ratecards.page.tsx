@@ -220,8 +220,7 @@ export default function RateCardsPage() {
       return;
     }
 
-    // Why: backend create/update schemas are .strict() — only send accepted keys.
-    // Never send fortnightlyRate, billingFrequency, currency, effectiveFrom/To.
+    // Why: backend create/update schemas are .strict() — allowlisted keys only.
     const payload = {
       name: form.name.trim(),
       description: emptyToNull(form.description),
