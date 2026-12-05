@@ -220,11 +220,11 @@ export default function RateCardsPage() {
       return;
     }
 
-    // Why: backend create/update schemas are .strict() — allowlisted keys only.
-    const payload = {
+    // Explicit allowlist only — never spread form (avoids removed rate fields).
+    const payload: Record<string, unknown> = {
       name: form.name.trim(),
       description: emptyToNull(form.description),
-      rentalType: (form.rentalType || null) as "B2C" | "B2B" | null,
+      rentalType: form.rentalType || null,
       collectionPeriod: form.collectionPeriod,
       dailyRate: form.dailyRate.trim(),
       weeklyRate: emptyToNull(form.weeklyRate),
@@ -232,15 +232,11 @@ export default function RateCardsPage() {
       securityDeposit: emptyToNull(form.securityDeposit),
       vehicleCategory: emptyToNull(form.vehicleCategory),
       terms,
-      ...(editing
-        ? {}
-        : {
-            ...(form.code.trim()
-              ? { code: form.code.trim() }
-              : {}),
-            isActive: form.isActive,
-          }),
     };
+    if (!editing) {
+      if (form.code.trim()) payload.code = form.code.trim();
+      payload.isActive = form.isActive;
+    }
     try {
       if (editing) {
         await updateMutation.mutateAsync({ id: editing.id, payload });

@@ -2,6 +2,10 @@ import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
 import type { RateCard } from "@/features/shared/entities";
 
+/**
+ * Body keys accepted by backend createRateCardSchema / updateRateCardSchema (.strict()).
+ * Unknown keys are stripped before the request.
+ */
 export type RateCardPayload = {
   name: string;
   code?: string;
@@ -17,6 +21,34 @@ export type RateCardPayload = {
   isActive?: boolean;
 };
 
+const RATE_CARD_PAYLOAD_KEYS = [
+  "name",
+  "code",
+  "description",
+  "rentalType",
+  "collectionPeriod",
+  "dailyRate",
+  "weeklyRate",
+  "monthlyRate",
+  "securityDeposit",
+  "vehicleCategory",
+  "terms",
+  "isActive",
+] as const satisfies ReadonlyArray<keyof RateCardPayload>;
+
+/** Keep only Zod-accepted keys so .strict() never sees removed fields. */
+export function pickRateCardPayloadKeys(
+  input: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of RATE_CARD_PAYLOAD_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(input, key) && input[key] !== undefined) {
+      out[key] = input[key];
+    }
+  }
+  return out;
+}
+
 export async function listRateCards(params: PaginatedListParams) {
   const response = await apiClient.get("/ratecards", { params });
   return unwrapData<{ rateCards: RateCard[]; pagination: PaginationMeta }>(
@@ -29,13 +61,20 @@ export async function getRateCard(id: string) {
   return unwrapData<{ rateCard: RateCard }>(response.data).rateCard;
 }
 
-export async function createRateCard(payload: RateCardPayload) {
-  const response = await apiClient.post("/ratecards", payload);
+export async function createRateCard(
+  payload: RateCardPayload | Record<string, unknown>,
+) {
+  const body = pickRateCardPayloadKeys(payload as Record<string, unknown>);
+  const response = await apiClient.post("/ratecards", body);
   return unwrapData<{ rateCard: RateCard }>(response.data).rateCard;
 }
 
-export async function updateRateCard(id: string, payload: Partial<RateCardPayload>) {
-  const response = await apiClient.patch(`/ratecards/${id}`, payload);
+export async function updateRateCard(
+  id: string,
+  payload: Partial<RateCardPayload> | Record<string, unknown>,
+) {
+  const body = pickRateCardPayloadKeys(payload as Record<string, unknown>);
+  const response = await apiClient.patch(`/ratecards/${id}`, body);
   return unwrapData<{ rateCard: RateCard }>(response.data).rateCard;
 }
 
