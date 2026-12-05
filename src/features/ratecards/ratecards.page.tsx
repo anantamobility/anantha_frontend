@@ -24,7 +24,10 @@ import {
 } from "@/features/shared/utils/formValues";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
-import { getRateCard } from "./api/ratecards.api";
+import {
+  getRateCard,
+  type RateCardPayload,
+} from "./api/ratecards.api";
 import { useRateCardsListQuery } from "./hooks/useRateCardsQuery";
 import { useRateCardMutations } from "./hooks/useRateCardMutations";
 
@@ -221,7 +224,7 @@ export default function RateCardsPage() {
     }
 
     // Explicit allowlist only — never spread form (avoids removed rate fields).
-    const payload: Record<string, unknown> = {
+    const payload: RateCardPayload = {
       name: form.name.trim(),
       description: emptyToNull(form.description),
       rentalType: form.rentalType || null,
@@ -232,11 +235,13 @@ export default function RateCardsPage() {
       securityDeposit: emptyToNull(form.securityDeposit),
       vehicleCategory: emptyToNull(form.vehicleCategory),
       terms,
+      ...(editing
+        ? {}
+        : {
+            ...(form.code.trim() ? { code: form.code.trim() } : {}),
+            isActive: form.isActive,
+          }),
     };
-    if (!editing) {
-      if (form.code.trim()) payload.code = form.code.trim();
-      payload.isActive = form.isActive;
-    }
     try {
       if (editing) {
         await updateMutation.mutateAsync({ id: editing.id, payload });
