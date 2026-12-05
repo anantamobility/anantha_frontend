@@ -23,7 +23,6 @@ type RiderFormDialogProps = {
   form: RiderFormState;
   onFormChange: React.Dispatch<React.SetStateAction<RiderFormState>>;
   onEditingUserUpdated: (user: NonNullable<Rider["user"]>) => void;
-  roles: { id: string; name: string }[];
   hubsQuery: HubListQuery;
   clientsQuery: ClientListQuery;
   loading: boolean;
@@ -37,7 +36,6 @@ export function RiderFormDialog({
   form,
   onFormChange,
   onEditingUserUpdated,
-  roles,
   hubsQuery,
   clientsQuery,
   loading,
@@ -57,7 +55,8 @@ export function RiderFormDialog({
         <div className="mb-4">
           <AccountAdminSection
             user={editing.user}
-            roles={roles}
+            roles={[]}
+            roleEditable={false}
             onUserUpdated={(next) =>
               onEditingUserUpdated({
                 id: next.id,
@@ -92,7 +91,7 @@ export function RiderFormDialog({
             </Field>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Rider code is auto-generated on create.
+              Rider code is auto-generated on create. Login role is always RIDER.
             </p>
           )}
           {!editing ? (

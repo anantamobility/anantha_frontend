@@ -20,6 +20,8 @@ type RoleOption = { id: string; name: string };
 type AccountAdminSectionProps = {
   user: LinkedUserAccount;
   roles: RoleOption[];
+  /** When false, role is read-only (riders are always RIDER). Default true. */
+  roleEditable?: boolean;
   onUserUpdated?: (user: LinkedUserAccount) => void;
 };
 
@@ -32,6 +34,7 @@ const ACCOUNT_STATUSES: AccountStatus[] = [
 export function AccountAdminSection({
   user,
   roles,
+  roleEditable = true,
   onUserUpdated,
 }: AccountAdminSectionProps) {
   const {
@@ -124,54 +127,71 @@ export function AccountAdminSection({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {roleEditable ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Role">
+                <select
+                  className={inputClass}
+                  value={roleId}
+                  onChange={(e) => setRoleId(e.target.value)}
+                >
+                  <option value="">Select role</option>
+                  {roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Role change reason">
+                <input
+                  className={inputClass}
+                  value={roleReason}
+                  onChange={(e) => setRoleReason(e.target.value)}
+                  placeholder="Optional"
+                />
+              </Field>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="btn-primary py-1.5 disabled:opacity-60"
+                disabled={roleMutation.isPending || !roleId}
+                onClick={async () => {
+                  try {
+                    const next = await roleMutation.mutateAsync({
+                      id: user.id,
+                      payload: {
+                        roleId,
+                        reason: roleReason.trim() || undefined,
+                      },
+                    });
+                    applyUser(next);
+                    setRoleReason("");
+                  } catch {
+                    // mutation notifies
+                  }
+                }}
+              >
+                Save role
+              </button>
+            </div>
+          </>
+        ) : (
           <Field label="Role">
-            <select
-              className={inputClass}
-              value={roleId}
-              onChange={(e) => setRoleId(e.target.value)}
-            >
-              <option value="">Select role</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Role change reason">
             <input
               className={inputClass}
-              value={roleReason}
-              onChange={(e) => setRoleReason(e.target.value)}
-              placeholder="Optional"
+              value={user.role?.name ?? "RIDER"}
+              disabled
+              readOnly
             />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Rider accounts always use the RIDER role. It is set on create and
+              cannot be changed here.
+            </p>
           </Field>
-        </div>
-        <div className="flex justify-end">
-          <button
-            type="button"
-            className="btn-primary py-1.5 disabled:opacity-60"
-            disabled={roleMutation.isPending || !roleId}
-            onClick={async () => {
-              try {
-                const next = await roleMutation.mutateAsync({
-                  id: user.id,
-                  payload: {
-                    roleId,
-                    reason: roleReason.trim() || undefined,
-                  },
-                });
-                applyUser(next);
-                setRoleReason("");
-              } catch {
-                // mutation notifies
-              }
-            }}
-          >
-            Save role
-          </button>
-        </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Login status">

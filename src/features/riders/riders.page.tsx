@@ -3,7 +3,6 @@ import type { Rider } from "@/features/shared/entities";
 import { useClientsQuery, useHubsQuery } from "@/features/shared/entities";
 import { ConfirmDialog } from "@/features/shared/components/common";
 import { useRbac } from "@/features/shared/hooks/useRbac";
-import { useRolesQuery } from "@/features/pbac/hooks/useRolesQuery";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import {
@@ -48,7 +47,6 @@ export default function RidersPage() {
   const listQuery = useRidersListQuery(page, 20, search);
   const hubsQuery = useHubsQuery();
   const clientsQuery = useClientsQuery(undefined, form.rentalType === "B2B");
-  const rolesQuery = useRolesQuery(canManageMasterData);
   const {
     createMutation,
     updateMutation,
@@ -59,7 +57,6 @@ export default function RidersPage() {
   } = useRiderMutations();
   const riders = listQuery.data?.riders ?? [];
   const pagination = listQuery.data?.pagination;
-  const roles = rolesQuery.data?.roles ?? [];
 
   const riderToForm = (detail: Rider): RiderFormState => ({
     fullName: detail.fullName,
@@ -207,7 +204,6 @@ export default function RidersPage() {
         onEditingUserUpdated={(user) =>
           setEditing((prev) => (prev ? { ...prev, user } : prev))
         }
-        roles={roles}
         hubsQuery={hubsQuery}
         clientsQuery={clientsQuery}
         loading={createMutation.isPending || updateMutation.isPending}
