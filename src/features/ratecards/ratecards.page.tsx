@@ -202,6 +202,14 @@ export default function RateCardsPage() {
       );
       return;
     }
+    if (form.collectionPeriod === "WEEKLY" && !form.weeklyRate.trim()) {
+      notifyError("Weekly rate is required for WEEKLY collection period");
+      return;
+    }
+    if (form.collectionPeriod === "MONTHLY" && !form.monthlyRate.trim()) {
+      notifyError("Monthly rate is required for MONTHLY collection period");
+      return;
+    }
     let terms: Record<string, unknown> | null = null;
     try {
       terms = fieldsToTerms(form.termsFields);
@@ -212,12 +220,14 @@ export default function RateCardsPage() {
       return;
     }
 
+    // Why: backend create/update schemas are .strict() — only send accepted keys.
+    // Never send fortnightlyRate, billingFrequency, currency, effectiveFrom/To.
     const payload = {
       name: form.name.trim(),
       description: emptyToNull(form.description),
-      rentalType: form.rentalType || null,
+      rentalType: (form.rentalType || null) as "B2C" | "B2B" | null,
       collectionPeriod: form.collectionPeriod,
-      dailyRate: form.dailyRate,
+      dailyRate: form.dailyRate.trim(),
       weeklyRate: emptyToNull(form.weeklyRate),
       monthlyRate: emptyToNull(form.monthlyRate),
       securityDeposit: emptyToNull(form.securityDeposit),
@@ -226,15 +236,24 @@ export default function RateCardsPage() {
       ...(editing
         ? {}
         : {
-            code: form.code.trim() || undefined,
+            ...(form.code.trim()
+              ? { code: form.code.trim() }
+              : {}),
             isActive: form.isActive,
           }),
     };
-    if (editing) await updateMutation.mutateAsync({ id: editing.id, payload });
-    else await createMutation.mutateAsync(payload);
-    setFormOpen(false);
-    setEditing(null);
-    setForm(EMPTY);
+    try {
+      if (editing) {
+        await updateMutation.mutateAsync({ id: editing.id, payload });
+      } else {
+        await createMutation.mutateAsync(payload);
+      }
+      setFormOpen(false);
+      setEditing(null);
+      setForm(EMPTY);
+    } catch {
+      // onError already notifies; keep the dialog open for correction
+    }
   };
 
   return (
