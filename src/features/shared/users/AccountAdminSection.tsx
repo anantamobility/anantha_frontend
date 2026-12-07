@@ -20,8 +20,10 @@ type RoleOption = { id: string; name: string };
 type AccountAdminSectionProps = {
   user: LinkedUserAccount;
   roles: RoleOption[];
-  /** When false, role is read-only (riders are always RIDER). Default true. */
-  roleEditable?: boolean;
+  /** When false, hide Role / Save role. Default true. */
+  showRoleChange?: boolean;
+  /** When false, hide Login status / Save login status. Default true. */
+  showStatusChange?: boolean;
   onUserUpdated?: (user: LinkedUserAccount) => void;
 };
 
@@ -29,12 +31,15 @@ const ACCOUNT_STATUSES: AccountStatus[] = [
   "ONBOARDING",
   "ACTIVE",
   "SUSPENDED",
+  "INACTIVE",
+  "TERMINATED",
 ];
 
 export function AccountAdminSection({
   user,
   roles,
-  roleEditable = true,
+  showRoleChange = true,
+  showStatusChange = true,
   onUserUpdated,
 }: AccountAdminSectionProps) {
   const {
@@ -68,11 +73,15 @@ export function AccountAdminSection({
     onUserUpdated?.(next);
   };
 
+  const contactOnly = !showRoleChange && !showStatusChange;
+
   return (
     <>
       <FormSection title="Account (login)">
         <p className="text-xs text-muted-foreground">
-          Login identity for this person. Employment/ops status is separate.
+          {contactOnly
+            ? "Login contact for this person. Entity status is managed separately."
+            : "Login identity for this person. Employment/ops status is separate."}
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Phone">
@@ -127,7 +136,7 @@ export function AccountAdminSection({
           </button>
         </div>
 
-        {roleEditable ? (
+        {showRoleChange ? (
           <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Role">
@@ -178,70 +187,61 @@ export function AccountAdminSection({
               </button>
             </div>
           </>
-        ) : (
-          <Field label="Role">
-            <input
-              className={inputClass}
-              value={user.role?.name ?? "RIDER"}
-              disabled
-              readOnly
-            />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Rider accounts always use the RIDER role. It is set on create and
-              cannot be changed here.
-            </p>
-          </Field>
-        )}
+        ) : null}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Login status">
-            <select
-              className={inputClass}
-              value={loginStatus}
-              onChange={(e) =>
-                setLoginStatus(e.target.value as AccountStatus)
-              }
-            >
-              {ACCOUNT_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Status reason">
-            <input
-              className={inputClass}
-              value={statusReason}
-              onChange={(e) => setStatusReason(e.target.value)}
-              placeholder="Optional"
-            />
-          </Field>
-        </div>
-        <div className="flex justify-end">
-          <button
-            type="button"
-            className="btn-primary py-1.5 disabled:opacity-60"
-            disabled={statusMutation.isPending}
-            onClick={async () => {
-              try {
-                const next = await statusMutation.mutateAsync({
-                  id: user.id,
-                  payload: {
-                    status: loginStatus,
-                    reason: statusReason.trim() || undefined,
-                  },
-                });
-                applyUser(next);
-                setStatusReason("");
-              } catch {
-                // mutation notifies
-              }
-            }}
-          >
-            Save login status
-          </button>
-        </div>
+        {showStatusChange ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Login status">
+                <select
+                  className={inputClass}
+                  value={loginStatus}
+                  onChange={(e) =>
+                    setLoginStatus(e.target.value as AccountStatus)
+                  }
+                >
+                  {ACCOUNT_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Status reason">
+                <input
+                  className={inputClass}
+                  value={statusReason}
+                  onChange={(e) => setStatusReason(e.target.value)}
+                  placeholder="Optional"
+                />
+              </Field>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="btn-primary py-1.5 disabled:opacity-60"
+                disabled={statusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    const next = await statusMutation.mutateAsync({
+                      id: user.id,
+                      payload: {
+                        status: loginStatus,
+                        reason: statusReason.trim() || undefined,
+                      },
+                    });
+                    applyUser(next);
+                    setStatusReason("");
+                  } catch {
+                    // mutation notifies
+                  }
+                }}
+              >
+                Save login status
+              </button>
+            </div>
+          </>
+        ) : null}
 
         <div className="flex flex-wrap gap-2 pt-1">
           <button

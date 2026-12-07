@@ -52,6 +52,7 @@ export function StaffFormDialog({
           <AccountAdminSection
             user={editing.user}
             roles={roles}
+            showStatusChange={false}
             onUserUpdated={(next) =>
               onEditingUserUpdated({
                 id: next.id,

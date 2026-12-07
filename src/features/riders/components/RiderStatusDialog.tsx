@@ -50,9 +50,6 @@ export function RiderStatusDialog({
             ))}
           </select>
         </Field>
-        <p className="text-xs text-muted-foreground">
-          Rider employment/ops status. Login account status is under Edit → Account.
-        </p>
         <Field label="Reason">
           <input
             className={inputClass}

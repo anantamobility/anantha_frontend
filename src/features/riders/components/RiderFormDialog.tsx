@@ -56,7 +56,8 @@ export function RiderFormDialog({
           <AccountAdminSection
             user={editing.user}
             roles={[]}
-            roleEditable={false}
+            showRoleChange={false}
+            showStatusChange={false}
             onUserUpdated={(next) =>
               onEditingUserUpdated({
                 id: next.id,

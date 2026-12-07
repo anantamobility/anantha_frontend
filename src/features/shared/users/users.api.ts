@@ -1,6 +1,11 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 
-export type AccountStatus = "ONBOARDING" | "ACTIVE" | "SUSPENDED";
+export type AccountStatus =
+  | "ONBOARDING"
+  | "ACTIVE"
+  | "SUSPENDED"
+  | "INACTIVE"
+  | "TERMINATED";
 
 export type LinkedUserAccount = {
   id: string;
