@@ -699,129 +699,155 @@ export function RentalDetailDialog({
                     </p>
                   </div>
                   {canWrite ? (
-                    <form className="space-y-3" onSubmit={submitDeposit}>
-                      <div className="grid grid-cols-2 gap-3">
-                        <Field label="Action">
-                          <select
-                            className={inputClass}
-                            value={depositForm.mode}
-                            onChange={(e) =>
-                              setDepositForm((prev) => ({
-                                ...prev,
-                                mode: e.target.value as "receive" | "refund",
-                              }))
-                            }
-                          >
-                            <option value="receive">Receive</option>
-                            <option value="refund">Refund</option>
-                          </select>
-                        </Field>
-                        <Field label="Amount">
-                          <input
-                            className={inputClass}
-                            value={depositForm.amount}
-                            onChange={(e) =>
-                              setDepositForm((prev) => ({
-                                ...prev,
-                                amount: e.target.value,
-                              }))
-                            }
-                            required
-                          />
-                        </Field>
-                        {depositForm.mode === "receive" ? (
-                          <Field label="Payment method">
-                            <select
-                              className={inputClass}
-                              value={depositForm.paymentMethod}
-                              onChange={(e) =>
-                                setDepositForm((prev) => ({
-                                  ...prev,
-                                  paymentMethod: e.target
-                                    .value as typeof prev.paymentMethod,
-                                }))
-                              }
-                            >
-                              <option value="CASH">Cash</option>
-                              <option value="UPI">UPI</option>
-                              <option value="CARD">Card</option>
-                              <option value="BANK_TRANSFER">Bank transfer</option>
-                              <option value="CHEQUE">Cheque</option>
-                              <option value="OTHER">Other</option>
-                            </select>
-                          </Field>
-                        ) : null}
-                        <Field label="Reference">
-                          <input
-                            className={inputClass}
-                            value={depositForm.reference}
-                            onChange={(e) =>
-                              setDepositForm((prev) => ({
-                                ...prev,
-                                reference: e.target.value,
-                              }))
-                            }
-                          />
-                        </Field>
-                      </div>
-                      <Field label="Reason">
-                        <input
-                          className={inputClass}
-                          value={depositForm.reason}
-                          onChange={(e) =>
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className={
+                            depositForm.mode === "receive"
+                              ? "btn-primary py-1.5"
+                              : "btn-secondary py-1.5"
+                          }
+                          onClick={() =>
                             setDepositForm((prev) => ({
                               ...prev,
-                              reason: e.target.value,
+                              mode: "receive",
+                              deductionAmount: "",
+                              deductionReason: "",
                             }))
                           }
-                        />
-                      </Field>
-                      {depositForm.mode === "refund" ? (
+                        >
+                          Receive
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            depositForm.mode === "refund"
+                              ? "btn-primary py-1.5"
+                              : "btn-secondary py-1.5"
+                          }
+                          onClick={() =>
+                            setDepositForm((prev) => ({
+                              ...prev,
+                              mode: "refund",
+                            }))
+                          }
+                        >
+                          Refund
+                        </button>
+                      </div>
+
+                      <form className="space-y-3" onSubmit={submitDeposit}>
                         <div className="grid grid-cols-2 gap-3">
-                          <Field label="Deduction amount (optional)">
+                          <Field label="Amount">
                             <input
                               className={inputClass}
-                              value={depositForm.deductionAmount}
+                              value={depositForm.amount}
                               onChange={(e) =>
                                 setDepositForm((prev) => ({
                                   ...prev,
-                                  deductionAmount: e.target.value,
+                                  amount: e.target.value,
+                                }))
+                              }
+                              required
+                            />
+                          </Field>
+                          {depositForm.mode === "receive" ? (
+                            <Field label="Payment method">
+                              <select
+                                className={inputClass}
+                                value={depositForm.paymentMethod}
+                                onChange={(e) =>
+                                  setDepositForm((prev) => ({
+                                    ...prev,
+                                    paymentMethod: e.target
+                                      .value as typeof prev.paymentMethod,
+                                  }))
+                                }
+                              >
+                                <option value="CASH">Cash</option>
+                                <option value="UPI">UPI</option>
+                                <option value="CARD">Card</option>
+                                <option value="BANK_TRANSFER">
+                                  Bank transfer
+                                </option>
+                                <option value="CHEQUE">Cheque</option>
+                                <option value="OTHER">Other</option>
+                              </select>
+                            </Field>
+                          ) : null}
+                          <Field label="Reference">
+                            <input
+                              className={inputClass}
+                              value={depositForm.reference}
+                              onChange={(e) =>
+                                setDepositForm((prev) => ({
+                                  ...prev,
+                                  reference: e.target.value,
                                 }))
                               }
                             />
                           </Field>
-                          <Field label="Deduction reason">
+                          <Field label="Reason">
                             <input
                               className={inputClass}
-                              value={depositForm.deductionReason}
+                              value={depositForm.reason}
                               onChange={(e) =>
                                 setDepositForm((prev) => ({
                                   ...prev,
-                                  deductionReason: e.target.value,
+                                  reason: e.target.value,
                                 }))
-                              }
-                              required={
-                                depositForm.deductionAmount.trim().length > 0
                               }
                             />
                           </Field>
                         </div>
-                      ) : null}
-                      <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          className="btn-primary disabled:opacity-60"
-                          disabled={
-                            receiveDepositMutation.isPending ||
-                            refundDepositMutation.isPending
-                          }
-                        >
-                          {depositForm.mode === "receive"
-                            ? "Receive deposit"
-                            : "Refund deposit"}
-                        </button>
-                      </div>
-                    </form>
+                        {depositForm.mode === "refund" ? (
+                          <div className="grid grid-cols-2 gap-3">
+                            <Field label="Deduction amount (optional)">
+                              <input
+                                className={inputClass}
+                                value={depositForm.deductionAmount}
+                                onChange={(e) =>
+                                  setDepositForm((prev) => ({
+                                    ...prev,
+                                    deductionAmount: e.target.value,
+                                  }))
+                                }
+                              />
+                            </Field>
+                            <Field label="Deduction reason">
+                              <input
+                                className={inputClass}
+                                value={depositForm.deductionReason}
+                                onChange={(e) =>
+                                  setDepositForm((prev) => ({
+                                    ...prev,
+                                    deductionReason: e.target.value,
+                                  }))
+                                }
+                                required={
+                                  depositForm.deductionAmount.trim().length > 0
+                                }
+                              />
+                            </Field>
+                          </div>
+                        ) : null}
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            className="btn-primary disabled:opacity-60"
+                            disabled={
+                              receiveDepositMutation.isPending ||
+                              refundDepositMutation.isPending
+                            }
+                          >
+                            {depositForm.mode === "receive"
+                              ? "Receive deposit"
+                              : "Refund deposit"}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
                   ) : null}
 
                   <div className="pt-2">
