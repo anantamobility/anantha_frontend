@@ -112,7 +112,11 @@ export function RentalFormDialog({
         rentalType === "B2B"
           ? asB2bRiderMgmt(rider.b2bRiderMgmt)
           : prev.b2bRiderMgmt,
-      clientId: rider.clientId ?? prev.clientId,
+      // Why: B2C riders often have null clientId — never keep "".
+      clientId:
+        rentalType === "B2C"
+          ? (rider.clientId ?? "")
+          : (rider.clientId ?? prev.clientId),
       // Why: rate card must match rental type; clear when type changes.
       rateCardId:
         prev.rateCardId &&
@@ -185,13 +189,15 @@ export function RentalFormDialog({
                 <select
                   className={inputClass}
                   value={form.rentalType}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const rentalType = asRentalType(event.target.value);
                     setForm((prev) => ({
                       ...prev,
-                      rentalType: asRentalType(event.target.value),
+                      rentalType,
                       rateCardId: "",
-                    }))
-                  }
+                      clientId: rentalType === "B2C" ? "" : prev.clientId,
+                    }));
+                  }}
                 >
                   <option value="B2C">B2C</option>
                   <option value="B2B">B2B</option>

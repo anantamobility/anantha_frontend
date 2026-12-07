@@ -111,8 +111,9 @@ export default function RidersPage() {
     rentalType: form.rentalType,
     b2cMode: form.rentalType === "B2C" ? form.b2cMode : null,
     b2bRiderMgmt: form.rentalType === "B2B" ? form.b2bRiderMgmt : null,
-    clientId: form.rentalType === "B2B" ? form.clientId || null : null,
-    hubId: form.hubId || null,
+    clientId:
+      form.rentalType === "B2B" ? emptyToNull(form.clientId) : null,
+    hubId: emptyToNull(form.hubId),
   });
 
   const onSubmit = async (event: React.FormEvent) => {

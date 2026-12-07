@@ -50,11 +50,11 @@ export default function RentalsPage() {
       rentalType: form.rentalType,
       b2cMode: form.rentalType === "B2C" ? form.b2cMode : null,
       b2bRiderMgmt: form.rentalType === "B2B" ? form.b2bRiderMgmt : null,
-      clientId: form.clientId,
+      clientId: emptyToNull(form.clientId),
       riderId:
         form.rentalType === "B2C"
           ? form.riderId
-          : emptyToNull(form.riderId) || null,
+          : emptyToNull(form.riderId),
       hubId: form.hubId,
       vehicleId: form.vehicleId,
       rateCardId: form.rateCardId,

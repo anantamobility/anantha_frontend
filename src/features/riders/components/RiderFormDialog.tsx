@@ -211,12 +211,15 @@ export function RiderFormDialog({
             <select
               className={inputClass}
               value={form.rentalType}
-              onChange={(e) =>
+              onChange={(e) => {
+                const rentalType = e.target.value as "B2C" | "B2B";
                 onFormChange((p) => ({
                   ...p,
-                  rentalType: e.target.value as "B2C" | "B2B",
-                }))
-              }
+                  rentalType,
+                  // Why: B2C riders must not keep a leftover clientId ("" fails UUID Zod).
+                  clientId: rentalType === "B2C" ? "" : p.clientId,
+                }));
+              }}
             >
               <option value="B2C">B2C</option>
               <option value="B2B">B2B</option>
