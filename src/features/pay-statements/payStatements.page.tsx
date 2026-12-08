@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getRentalDeposit, listRentals } from "@/features/rentals/api/rentals.api";
 import { useRidersQuery } from "@/features/shared/entities";
 import {
   DataTable,
@@ -15,13 +17,31 @@ import {
   type DataTableColumn,
 } from "@/features/shared/components/common";
 import { useRbac } from "@/features/shared/hooks/useRbac";
+import { getErrorMessage } from "@/features/shared/api/client";
 import { emptyToNull } from "@/features/shared/utils/formValues";
+import { notifyError } from "@/features/shared/utils/notify";
 import type { PayStatement } from "./api/payStatements.api";
 import { usePayStatementMutations } from "./hooks/usePayStatementMutations";
 import {
   usePayStatementDetailQuery,
   usePayStatementsListQuery,
 } from "./hooks/usePayStatementsQuery";
+
+type ManualDeductionRow = {
+  lineType: "OTHER_DEDUCTION" | "DEPOSIT_DEDUCTION";
+  amount: string;
+  description: string;
+  rentalId: string;
+  depositId: string;
+};
+
+const emptyDeductionRow = (): ManualDeductionRow => ({
+  lineType: "OTHER_DEDUCTION",
+  amount: "",
+  description: "",
+  rentalId: "",
+  depositId: "",
+});
 
 const PAYABLE_STATUSES = new Set(["PAYABLE"]);
 
@@ -63,12 +83,7 @@ export default function PayStatementsPage() {
     grossCredits: "",
     earningsReference: "",
     notes: "",
-    manualDeductions: [] as Array<{
-      lineType: "OTHER_DEDUCTION" | "DEPOSIT_DEDUCTION";
-      amount: string;
-      description: string;
-      depositId: string;
-    }>,
+    manualDeductions: [] as ManualDeductionRow[],
   });
   const [payForm, setPayForm] = useState({
     paymentMethod: "UPI" as
@@ -81,6 +96,9 @@ export default function PayStatementsPage() {
     referenceNumber: "",
     notes: "",
   });
+  const [depositLoadingIndex, setDepositLoadingIndex] = useState<number | null>(
+    null,
+  );
 
   const ridersQuery = useRidersQuery();
   const listQuery = usePayStatementsListQuery(
@@ -92,11 +110,18 @@ export default function PayStatementsPage() {
   );
   const detailQuery = usePayStatementDetailQuery(detailId);
   const { generateMutation, payMutation } = usePayStatementMutations();
+  const riderRentalsQuery = useQuery({
+    queryKey: ["rentals", "for-pay-statement", generateForm.riderId],
+    queryFn: () =>
+      listRentals({ riderId: generateForm.riderId, page: 1, limit: 50 }),
+    enabled: generateOpen && generateForm.riderId.length > 0,
+  });
 
   const statements = listQuery.data?.payStatements ?? [];
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
   const riders = ridersQuery.data?.riders ?? [];
+  const riderRentals = riderRentalsQuery.data?.rentals ?? [];
 
   const columns = useMemo<DataTableColumn<PayStatement>[]>(
     () => [
@@ -228,13 +253,27 @@ export default function PayStatementsPage() {
       <EntityFormDialog
         open={generateOpen}
         title="Generate pay statement"
-        onClose={() => setGenerateOpen(false)}
+        onClose={() => {
+          setDepositLoadingIndex(null);
+          setGenerateOpen(false);
+        }}
       >
         <form
           className="space-y-4"
           onSubmit={async (event) => {
             event.preventDefault();
             try {
+              const incompleteDeposit = generateForm.manualDeductions.find(
+                (row) =>
+                  row.lineType === "DEPOSIT_DEDUCTION" &&
+                  !row.depositId.trim(),
+              );
+              if (incompleteDeposit) {
+                notifyError(
+                  "Select a rental with a deposit for deposit deductions",
+                );
+                return;
+              }
               const manualDeductions = generateForm.manualDeductions
                 .filter(
                   (row) =>
@@ -246,7 +285,10 @@ export default function PayStatementsPage() {
                   amount: row.amount.trim(),
                   description: row.description.trim(),
                   ...(row.lineType === "DEPOSIT_DEDUCTION"
-                    ? { depositId: row.depositId.trim() }
+                    ? {
+                        rentalId: row.rentalId.trim() || undefined,
+                        depositId: row.depositId.trim(),
+                      }
                     : {}),
                 }));
               const result = await generateMutation.mutateAsync({
@@ -271,12 +313,18 @@ export default function PayStatementsPage() {
                 <select
                   className={inputClass}
                   value={generateForm.riderId}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextRiderId = e.target.value;
                     setGenerateForm((prev) => ({
                       ...prev,
-                      riderId: e.target.value,
-                    }))
-                  }
+                      riderId: nextRiderId,
+                      manualDeductions: prev.manualDeductions.map((row) =>
+                        row.lineType === "DEPOSIT_DEDUCTION"
+                          ? { ...row, rentalId: "", depositId: "" }
+                          : row,
+                      ),
+                    }));
+                  }}
                   required
                 >
                   <option value="">Select rider</option>
@@ -347,6 +395,9 @@ export default function PayStatementsPage() {
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
                 Add other or deposit deductions before generate.
+                {!generateForm.riderId
+                  ? " Select a rider before adding deposit deductions."
+                  : ""}
               </p>
               <button
                 type="button"
@@ -356,12 +407,7 @@ export default function PayStatementsPage() {
                     ...prev,
                     manualDeductions: [
                       ...prev.manualDeductions,
-                      {
-                        lineType: "OTHER_DEDUCTION",
-                        amount: "",
-                        description: "",
-                        depositId: "",
-                      },
+                      emptyDeductionRow(),
                     ],
                   }))
                 }
@@ -382,7 +428,19 @@ export default function PayStatementsPage() {
                       <select
                         className={inputClass}
                         value={row.lineType}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextType = e.target.value as
+                            | "OTHER_DEDUCTION"
+                            | "DEPOSIT_DEDUCTION";
+                          if (
+                            nextType === "DEPOSIT_DEDUCTION" &&
+                            !generateForm.riderId
+                          ) {
+                            notifyError(
+                              "Select a rider before adding a deposit deduction",
+                            );
+                            return;
+                          }
                           setGenerateForm((prev) => ({
                             ...prev,
                             manualDeductions: prev.manualDeductions.map(
@@ -390,17 +448,22 @@ export default function PayStatementsPage() {
                                 i === index
                                   ? {
                                       ...item,
-                                      lineType: e.target.value as
-                                        | "OTHER_DEDUCTION"
-                                        | "DEPOSIT_DEDUCTION",
+                                      lineType: nextType,
+                                      rentalId: "",
+                                      depositId: "",
                                     }
                                   : item,
                             ),
-                          }))
-                        }
+                          }));
+                        }}
                       >
                         <option value="OTHER_DEDUCTION">Other</option>
-                        <option value="DEPOSIT_DEDUCTION">Deposit</option>
+                        <option
+                          value="DEPOSIT_DEDUCTION"
+                          disabled={!generateForm.riderId}
+                        >
+                          Deposit
+                        </option>
                       </select>
                     </Field>
                     <Field label="Amount">
@@ -454,24 +517,111 @@ export default function PayStatementsPage() {
                       Remove
                     </button>
                     {row.lineType === "DEPOSIT_DEDUCTION" ? (
-                      <Field label="Deposit ID">
-                        <input
-                          className={inputClass}
-                          value={row.depositId}
-                          onChange={(e) =>
-                            setGenerateForm((prev) => ({
-                              ...prev,
-                              manualDeductions: prev.manualDeductions.map(
-                                (item, i) =>
-                                  i === index
-                                    ? { ...item, depositId: e.target.value }
-                                    : item,
-                              ),
-                            }))
-                          }
-                          required
-                        />
-                      </Field>
+                      <div className="sm:col-span-3">
+                        <Field label="Rental">
+                          <select
+                            className={inputClass}
+                            value={row.rentalId}
+                            disabled={
+                              !generateForm.riderId ||
+                              riderRentalsQuery.isLoading ||
+                              depositLoadingIndex === index
+                            }
+                            onChange={async (e) => {
+                              const nextRentalId = e.target.value;
+                              setGenerateForm((prev) => ({
+                                ...prev,
+                                manualDeductions: prev.manualDeductions.map(
+                                  (item, i) =>
+                                    i === index
+                                      ? {
+                                          ...item,
+                                          rentalId: nextRentalId,
+                                          depositId: "",
+                                        }
+                                      : item,
+                                ),
+                              }));
+                              if (!nextRentalId) return;
+                              setDepositLoadingIndex(index);
+                              try {
+                                const view =
+                                  await getRentalDeposit(nextRentalId);
+                                const resolvedId = view.deposit?.id ?? "";
+                                if (!resolvedId) {
+                                  notifyError(
+                                    "No deposit found for the selected rental",
+                                  );
+                                  setGenerateForm((prev) => ({
+                                    ...prev,
+                                    manualDeductions:
+                                      prev.manualDeductions.map((item, i) =>
+                                        i === index
+                                          ? {
+                                              ...item,
+                                              rentalId: nextRentalId,
+                                              depositId: "",
+                                            }
+                                          : item,
+                                      ),
+                                  }));
+                                  return;
+                                }
+                                setGenerateForm((prev) => ({
+                                  ...prev,
+                                  manualDeductions: prev.manualDeductions.map(
+                                    (item, i) =>
+                                      i === index
+                                        ? {
+                                            ...item,
+                                            rentalId: nextRentalId,
+                                            depositId: resolvedId,
+                                          }
+                                        : item,
+                                  ),
+                                }));
+                              } catch (error) {
+                                notifyError(
+                                  getErrorMessage(
+                                    error,
+                                    "Failed to load rental deposit",
+                                  ),
+                                );
+                                setGenerateForm((prev) => ({
+                                  ...prev,
+                                  manualDeductions: prev.manualDeductions.map(
+                                    (item, i) =>
+                                      i === index
+                                        ? {
+                                            ...item,
+                                            rentalId: nextRentalId,
+                                            depositId: "",
+                                          }
+                                        : item,
+                                  ),
+                                }));
+                              } finally {
+                                setDepositLoadingIndex(null);
+                              }
+                            }}
+                            required
+                          >
+                            <option value="">
+                              {riderRentalsQuery.isLoading
+                                ? "Loading rentals…"
+                                : depositLoadingIndex === index
+                                  ? "Loading deposit…"
+                                  : "Select rental"}
+                            </option>
+                            {riderRentals.map((rental) => (
+                              <option key={rental.id} value={rental.id}>
+                                {rental.rentalNumber || rental.id.slice(0, 8)}
+                                {rental.status ? ` · ${rental.status}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      </div>
                     ) : null}
                   </div>
                 ))}
@@ -481,7 +631,10 @@ export default function PayStatementsPage() {
 
           <div className="flex justify-end">
             <FormActions
-              onCancel={() => setGenerateOpen(false)}
+              onCancel={() => {
+                setDepositLoadingIndex(null);
+                setGenerateOpen(false);
+              }}
               loading={generateMutation.isPending}
               submitLabel="Generate"
             />

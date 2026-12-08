@@ -103,7 +103,9 @@ function idempotencyHeaders() {
   };
 }
 
-export async function listRentals(params: PaginatedListParams) {
+export async function listRentals(
+  params: PaginatedListParams & { riderId?: string },
+) {
   const response = await apiClient.get("/rentals", { params });
   return unwrapData<{ rentals: Rental[]; pagination: PaginationMeta }>(
     response.data,
