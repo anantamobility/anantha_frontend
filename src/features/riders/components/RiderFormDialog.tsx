@@ -292,6 +292,20 @@ export function RiderFormDialog({
               ))}
             </select>
           </Field>
+          <Field label="Security deposit amount">
+            <input
+              className={inputClass}
+              value={form.securityDepositAmount}
+              onChange={(e) =>
+                onFormChange((p) => ({
+                  ...p,
+                  securityDepositAmount: e.target.value,
+                }))
+              }
+              placeholder="e.g. 3000.00"
+              inputMode="decimal"
+            />
+          </Field>
         </FormSection>
 
         <FormSection title="Emergency & IDs">

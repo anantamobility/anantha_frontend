@@ -15,7 +15,6 @@ export type RateCardPayload = {
   dailyRate: string;
   weeklyRate?: string | null;
   monthlyRate?: string | null;
-  securityDeposit?: string | null;
   vehicleCategory?: string | null;
   terms?: unknown;
   isActive?: boolean;
@@ -30,7 +29,6 @@ const RATE_CARD_PAYLOAD_KEYS = [
   "dailyRate",
   "weeklyRate",
   "monthlyRate",
-  "securityDeposit",
   "vehicleCategory",
   "terms",
   "isActive",

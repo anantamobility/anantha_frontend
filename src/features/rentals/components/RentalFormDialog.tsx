@@ -77,9 +77,9 @@ export function RentalFormDialog({
   const selectedClient = clients.find((c) => c.id === form.clientId) ?? null;
   const selectedRateCard =
     rateCards.find((c) => c.id === form.rateCardId) ?? null;
+  const selectedRider = riders.find((r) => r.id === form.riderId) ?? null;
 
   const riderLocked = Boolean(form.riderId);
-  const needsRider = form.rentalType === "B2C";
 
   const idleVehicles = vehicles.filter((v) => v.status === "IDLE");
   const matchingRateCards = rateCards.filter(
@@ -93,6 +93,7 @@ export function RentalFormDialog({
       setForm((prev) => ({
         ...prev,
         riderId: "",
+        clientId: prev.rentalType === "B2C" ? "" : prev.clientId,
       }));
       return;
     }
@@ -112,11 +113,9 @@ export function RentalFormDialog({
         rentalType === "B2B"
           ? asB2bRiderMgmt(rider.b2bRiderMgmt)
           : prev.b2bRiderMgmt,
-      // Why: B2C riders often have null clientId — never keep "".
+      // Why: B2C must never carry a client UUID into create.
       clientId:
-        rentalType === "B2C"
-          ? (rider.clientId ?? "")
-          : (rider.clientId ?? prev.clientId),
+        rentalType === "B2C" ? "" : (rider.clientId ?? prev.clientId),
       // Why: rate card must match rental type; clear when type changes.
       rateCardId:
         prev.rateCardId &&
@@ -132,8 +131,8 @@ export function RentalFormDialog({
   return (
     <EntityFormDialog open={open} title="Create rental" onClose={close}>
       <p className="mb-3 text-sm text-muted-foreground">
-        Pick rider (or B2B without rider), hub, idle vehicle, and rate card.
-        Period, rates, and deposit come from the rate card.
+        Rider is required. Period and rates come from the rate card; security
+        deposit comes from the rider.
       </p>
       <form className="space-y-4" onSubmit={onSubmit}>
         <FormSection title="Parties">
@@ -143,14 +142,10 @@ export function RentalFormDialog({
               value={form.riderId}
               onChange={(event) => applyRider(event.target.value)}
               disabled={ridersLoading}
-              required={needsRider}
+              required
             >
               <option value="">
-                {ridersLoading
-                  ? "Loading riders…"
-                  : needsRider
-                    ? "Select rider"
-                    : "Optional — leave empty for B2B"}
+                {ridersLoading ? "Loading riders…" : "Select rider"}
               </option>
               {riders.map((rider) => (
                 <option key={rider.id} value={rider.id}>
@@ -175,12 +170,18 @@ export function RentalFormDialog({
           {riderLocked ? (
             <div className="space-y-1 rounded-md border bg-muted/40 px-3 py-2 text-sm">
               <p className="font-medium">{classificationLabel(form)}</p>
+              {form.rentalType === "B2B" ? (
+                <p className="text-muted-foreground">
+                  Client: {selectedClient?.name ?? (form.clientId || "—")}
+                </p>
+              ) : null}
               <p className="text-muted-foreground">
-                Client: {selectedClient?.name ?? (form.clientId || "—")}
+                Security deposit:{" "}
+                {formatMoney(selectedRider?.securityDepositAmount)}
               </p>
               <p className="text-xs text-muted-foreground">
-                Classification comes from the rider. Change it on Riders, not
-                here.
+                Classification and deposit come from the rider. Change them on
+                Riders, not here.
               </p>
             </div>
           ) : (
@@ -236,29 +237,31 @@ export function RentalFormDialog({
                   </select>
                 </Field>
               )}
-              <Field label="Client">
-                <select
-                  className={inputClass}
-                  value={form.clientId}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      clientId: event.target.value,
-                    }))
-                  }
-                  disabled={clientsLoading}
-                  required
-                >
-                  <option value="">
-                    {clientsLoading ? "Loading clients…" : "Select client"}
-                  </option>
-                  {clients.map((client) => (
-                    <option key={client.id} value={client.id}>
-                      {client.name}
+              {form.rentalType === "B2B" ? (
+                <Field label="Client">
+                  <select
+                    className={inputClass}
+                    value={form.clientId}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        clientId: event.target.value,
+                      }))
+                    }
+                    disabled={clientsLoading}
+                    required
+                  >
+                    <option value="">
+                      {clientsLoading ? "Loading clients…" : "Select client"}
                     </option>
-                  ))}
-                </select>
-              </Field>
+                    {clients.map((client) => (
+                      <option key={client.id} value={client.id}>
+                        {client.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
             </div>
           )}
         </FormSection>
@@ -347,10 +350,7 @@ export function RentalFormDialog({
           </Field>
           {selectedRateCard ? (
             <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
-              <p>
-                Period: {selectedRateCard.collectionPeriod ?? "WEEKLY"} ·
-                Deposit: {formatMoney(selectedRateCard.securityDeposit)}
-              </p>
+              <p>Period: {selectedRateCard.collectionPeriod ?? "WEEKLY"}</p>
               <p>
                 Daily {formatMoney(selectedRateCard.dailyRate)} · Weekly{" "}
                 {formatMoney(selectedRateCard.weeklyRate)} · Monthly{" "}

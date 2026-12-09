@@ -42,7 +42,6 @@ const EMPTY = {
   dailyRate: "250",
   weeklyRate: "1500",
   monthlyRate: "",
-  securityDeposit: "3000",
   vehicleCategory: "",
   termsFields: [] as TermField[],
   isActive: true,
@@ -128,7 +127,6 @@ export default function RateCardsPage() {
         dailyRate: String(detail.dailyRate),
         weeklyRate: String(detail.weeklyRate ?? ""),
         monthlyRate: String(detail.monthlyRate ?? ""),
-        securityDeposit: String(detail.securityDeposit ?? ""),
         vehicleCategory: detail.vehicleCategory ?? "",
         termsFields: termsToFields(detail.terms),
         isActive: detail.isActive,
@@ -232,7 +230,6 @@ export default function RateCardsPage() {
       dailyRate: form.dailyRate.trim(),
       weeklyRate: emptyToNull(form.weeklyRate),
       monthlyRate: emptyToNull(form.monthlyRate),
-      securityDeposit: emptyToNull(form.securityDeposit),
       vehicleCategory: emptyToNull(form.vehicleCategory),
       terms,
       ...(editing
@@ -417,15 +414,6 @@ export default function RateCardsPage() {
                   value={form.monthlyRate}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, monthlyRate: e.target.value }))
-                  }
-                />
-              </Field>
-              <Field label="Security deposit">
-                <input
-                  className={inputClass}
-                  value={form.securityDeposit}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, securityDeposit: e.target.value }))
                   }
                 />
               </Field>

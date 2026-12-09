@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useDeploymentMutations } from "@/features/deployments/hooks/useDeploymentMutations";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { emptyToNull } from "@/features/shared/utils/formValues";
+import { notifyError } from "@/features/shared/utils/notify";
 import { RentalCloseDialog } from "./components/RentalCloseDialog";
 import { RentalDetailDialog } from "./components/RentalDetailDialog";
 import { RentalFormDialog } from "./components/RentalFormDialog";
@@ -46,15 +47,32 @@ export default function RentalsPage() {
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
+    if (!form.riderId.trim()) {
+      notifyError("Rider is required");
+      return;
+    }
+    const selectedRider = ridersQuery.data?.riders?.find(
+      (rider) => rider.id === form.riderId,
+    );
+    const depositAmount = Number(selectedRider?.securityDepositAmount ?? 0);
+    if (!Number.isFinite(depositAmount) || depositAmount <= 0) {
+      notifyError(
+        "Rider has no security deposit set; set it before creating a rental",
+      );
+      return;
+    }
+    if (form.rentalType === "B2B" && !form.clientId.trim()) {
+      notifyError("Client is required for B2B rentals");
+      return;
+    }
     const payload = {
       rentalType: form.rentalType,
       b2cMode: form.rentalType === "B2C" ? form.b2cMode : null,
       b2bRiderMgmt: form.rentalType === "B2B" ? form.b2bRiderMgmt : null,
-      clientId: emptyToNull(form.clientId),
-      riderId:
-        form.rentalType === "B2C"
-          ? form.riderId
-          : emptyToNull(form.riderId),
+      // Why: B2C must not send a client UUID — BE rejects clientId on B2C.
+      clientId:
+        form.rentalType === "B2B" ? emptyToNull(form.clientId) : null,
+      riderId: form.riderId,
       hubId: form.hubId,
       vehicleId: form.vehicleId,
       rateCardId: form.rateCardId,

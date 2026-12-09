@@ -4,8 +4,22 @@ import { getPayStatement, listPayStatements } from "../api/payStatements.api";
 
 export const payStatementKeys = {
   all: ["pay-statements"] as const,
-  list: (page: number, search: string, riderId: string, status: string) =>
-    [...payStatementKeys.all, "list", page, search, riderId, status] as const,
+  list: (
+    page: number,
+    search: string,
+    riderId: string,
+    rentalId: string,
+    status: string,
+  ) =>
+    [
+      ...payStatementKeys.all,
+      "list",
+      page,
+      search,
+      riderId,
+      rentalId,
+      status,
+    ] as const,
   detail: (id: string) => [...payStatementKeys.all, "detail", id] as const,
 };
 
@@ -14,17 +28,19 @@ export function usePayStatementsListQuery(
   limit: number,
   search: string,
   riderId: string,
+  rentalId: string,
   status: string,
 ) {
   const { accessToken } = useAuth();
   return useQuery({
-    queryKey: payStatementKeys.list(page, search, riderId, status),
+    queryKey: payStatementKeys.list(page, search, riderId, rentalId, status),
     queryFn: () =>
       listPayStatements({
         page,
         limit,
         search: search || undefined,
         riderId: riderId || undefined,
+        rentalId: rentalId || undefined,
         status: status || undefined,
       }),
     enabled: !!accessToken,

@@ -26,6 +26,7 @@ export type PayStatement = {
   id: string;
   statementNumber: string;
   riderId: string;
+  rentalId?: string | null;
   periodStart: string;
   periodEnd: string;
   status: PayStatementStatus;
@@ -43,6 +44,11 @@ export type PayStatement = {
     riderCode?: string | null;
     fullName: string;
   } | null;
+  rental?: {
+    id: string;
+    rentalNumber?: string | null;
+    status?: string | null;
+  } | null;
   lines?: PayStatementLine[];
   createdAt?: string;
 };
@@ -57,6 +63,7 @@ export type ManualDeductionPayload = {
 
 export type GeneratePayStatementPayload = {
   riderId: string;
+  rentalId: string;
   periodStart: string;
   cycle?: "WEEKLY";
   grossCredits: string;
@@ -90,6 +97,7 @@ function idempotencyHeaders() {
 export async function listPayStatements(
   params: PaginatedListParams & {
     riderId?: string;
+    rentalId?: string;
     status?: string;
   } = {},
 ) {

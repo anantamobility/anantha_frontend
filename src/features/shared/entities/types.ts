@@ -103,6 +103,7 @@ export type Rider = {
   dateOfLastWorkingDay?: string | null;
   bankName?: string | null;
   branch?: string | null;
+  securityDepositAmount?: string | number | null;
   user?: RiderUser | null;
   createdAt?: string;
 };
