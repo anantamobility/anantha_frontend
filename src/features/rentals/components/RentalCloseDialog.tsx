@@ -16,10 +16,6 @@ type RentalCloseDialogProps = {
 };
 
 const EMPTY = {
-  includeRefund: false,
-  amount: "",
-  reference: "",
-  reason: "",
   notes: "",
 };
 
@@ -47,20 +43,13 @@ export function RentalCloseDialog({
           event.preventDefault();
           const payload: CloseRentalPayload = {
             notes: emptyToNull(form.notes) ?? undefined,
-            depositRefund: form.includeRefund
-              ? {
-                  amount: form.amount.trim(),
-                  reference: emptyToNull(form.reference) ?? undefined,
-                  reason: emptyToNull(form.reason) ?? undefined,
-                }
-              : null,
           };
           await onConfirm(payload);
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Closes an ACTIVE rental. Deploy the vehicle in first if one is still
-          assigned.
+          Return the vehicle, then refund the deposit to 0. Close returns 409
+          while a balance is held.
         </p>
         <Field label="Notes (optional)">
           <textarea
@@ -72,51 +61,6 @@ export function RentalCloseDialog({
             }
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.includeRefund}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                includeRefund: e.target.checked,
-              }))
-            }
-          />
-          Refund deposit on close
-        </label>
-        {form.includeRefund ? (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Refund amount">
-              <input
-                className={inputClass}
-                value={form.amount}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, amount: e.target.value }))
-                }
-                required
-              />
-            </Field>
-            <Field label="Reference">
-              <input
-                className={inputClass}
-                value={form.reference}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, reference: e.target.value }))
-                }
-              />
-            </Field>
-            <Field label="Reason">
-              <input
-                className={inputClass}
-                value={form.reason}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, reason: e.target.value }))
-                }
-              />
-            </Field>
-          </div>
-        ) : null}
         <div className="flex justify-end">
           <FormActions
             onCancel={onCancel}

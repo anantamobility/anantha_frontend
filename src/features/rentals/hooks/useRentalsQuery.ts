@@ -3,8 +3,8 @@ import { useAuth } from "@/features/shared/context/authContext";
 import {
   getDepositLedger,
   getRental,
-  getRentalDeposit,
   getRentalDue,
+  getRiderDeposit,
   listRentalCollections,
   listRentals,
 } from "../api/rentals.api";
@@ -16,7 +16,8 @@ export const rentalKeys = {
   detail: (id: string) => [...rentalKeys.all, "detail", id] as const,
   dues: (id: string) => [...rentalKeys.all, "dues", id] as const,
   collections: (id: string) => [...rentalKeys.all, "collections", id] as const,
-  deposit: (id: string) => [...rentalKeys.all, "deposit", id] as const,
+  riderDeposit: (riderId: string) =>
+    [...rentalKeys.all, "rider-deposit", riderId] as const,
   depositLedger: (depositId: string) =>
     [...rentalKeys.all, "deposit-ledger", depositId] as const,
 };
@@ -58,12 +59,12 @@ export function useRentalCollectionsQuery(id: string | null) {
   });
 }
 
-export function useRentalDepositQuery(id: string | null) {
+export function useRiderDepositQuery(riderId: string | null) {
   const { accessToken } = useAuth();
   return useQuery({
-    queryKey: rentalKeys.deposit(id ?? ""),
-    queryFn: () => getRentalDeposit(id!),
-    enabled: !!accessToken && !!id,
+    queryKey: rentalKeys.riderDeposit(riderId ?? ""),
+    queryFn: () => getRiderDeposit(riderId!),
+    enabled: !!accessToken && !!riderId,
     retry: false,
   });
 }

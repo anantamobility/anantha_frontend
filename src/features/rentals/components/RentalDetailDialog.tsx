@@ -13,6 +13,7 @@ import {
   StatusBadge,
   inputClass,
 } from "@/features/shared/components/common";
+import { RentalPayStatementsSection } from "@/features/pay-statements/components/RentalPayStatementsSection";
 import { emptyToNull } from "@/features/shared/utils/formValues";
 import {
   INITIAL_COLLECTION_FORM,
@@ -136,13 +137,15 @@ export function RentalDetailDialog({
 
   const submitDeposit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!detailId) return;
+    if (!detailId || !detail?.riderId) return;
     if (depositForm.mode === "receive") {
       await receiveDepositMutation.mutateAsync({
-        id: detailId,
+        riderId: detail.riderId,
+        rentalId: detailId,
         payload: {
           amount: depositForm.amount.trim(),
           paymentMethod: depositForm.paymentMethod,
+          payerType: depositForm.payerType,
           reference: emptyToNull(depositForm.reference),
           reason: emptyToNull(depositForm.reason),
         },
@@ -150,7 +153,8 @@ export function RentalDetailDialog({
     } else {
       const deductionAmount = depositForm.deductionAmount.trim();
       await refundDepositMutation.mutateAsync({
-        id: detailId,
+        riderId: detail.riderId,
+        rentalId: detailId,
         payload: {
           amount: depositForm.amount.trim(),
           reference: emptyToNull(depositForm.reference),
@@ -168,12 +172,18 @@ export function RentalDetailDialog({
     setDepositForm((prev) => ({
       ...prev,
       amount: "",
+      payerType: "RIDER",
       reference: "",
       reason: "",
       deductionAmount: "",
       deductionReason: "",
     }));
   };
+
+  const canManageDeposit =
+    canWrite && detail?.status === "ACTIVE" && Boolean(detail.riderId);
+  const showDepositPayer =
+    detail?.rentalType === "B2B" && Boolean(detail.clientId);
 
   return (
     <>
@@ -698,7 +708,7 @@ export function RentalDetailDialog({
                       {money(depositQuery.data.totalDebits)}
                     </p>
                   </div>
-                  {canWrite ? (
+                  {canManageDeposit ? (
                     <div className="space-y-3">
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -776,6 +786,25 @@ export function RentalDetailDialog({
                               </select>
                             </Field>
                           ) : null}
+                          {depositForm.mode === "receive" &&
+                          showDepositPayer ? (
+                            <Field label="Payer">
+                              <select
+                                className={inputClass}
+                                value={depositForm.payerType}
+                                onChange={(e) =>
+                                  setDepositForm((prev) => ({
+                                    ...prev,
+                                    payerType: e.target
+                                      .value as typeof prev.payerType,
+                                  }))
+                                }
+                              >
+                                <option value="RIDER">Rider</option>
+                                <option value="CLIENT">Client</option>
+                              </select>
+                            </Field>
+                          ) : null}
                           <Field label="Reference">
                             <input
                               className={inputClass}
@@ -848,6 +877,11 @@ export function RentalDetailDialog({
                         </div>
                       </form>
                     </div>
+                  ) : canWrite && detail.status !== "ACTIVE" ? (
+                    <p className="text-sm text-muted-foreground">
+                      Deposit receive/refund is only available while the rental
+                      is ACTIVE.
+                    </p>
                   ) : null}
 
                   <div className="pt-2">
@@ -883,6 +917,19 @@ export function RentalDetailDialog({
                 </div>
               ) : null}
             </FormSection>
+
+            {detail.riderId ? (
+              <RentalPayStatementsSection
+                rentalId={detail.id}
+                riderId={detail.riderId}
+                rentalLabel={
+                  detail.rentalNumber || detail.id.slice(0, 8)
+                }
+                depositId={depositQuery.data?.deposit?.id ?? ""}
+                canWrite={canWrite}
+                rentalType={detail.rentalType}
+              />
+            ) : null}
           </div>
         )}
       </EntityFormDialog>

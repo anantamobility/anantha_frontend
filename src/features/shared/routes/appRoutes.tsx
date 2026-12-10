@@ -22,9 +22,6 @@ const RateCardsPage = lazy(() => import("@/features/ratecards/ratecards.page"));
 const StaffPage = lazy(() => import("@/features/staff/staff.page"));
 const RentalsPage = lazy(() => import("@/features/rentals/rentals.page"));
 const LedgerPage = lazy(() => import("@/features/ledger/ledger.page"));
-const PayStatementsPage = lazy(
-  () => import("@/features/pay-statements/payStatements.page"),
-);
 const RolesPage = lazy(() => import("@/features/pbac/roles.page"));
 const AuditLogsPage = lazy(() => import("@/features/audit-logs/auditLogs.page"));
 
@@ -114,11 +111,7 @@ export default function AppRoutes() {
           />
           <Route
             path="/pay-statements"
-            element={
-              <LazyPage>
-                <PayStatementsPage />
-              </LazyPage>
-            }
+            element={<Navigate to="/rentals" replace />}
           />
           <Route
             path="/roles"

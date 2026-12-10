@@ -6,8 +6,8 @@ import {
   createCollection,
   createRental,
   generateRentalDues,
-  receiveRentalDeposit,
-  refundRentalDeposit,
+  receiveRiderDeposit,
+  refundRiderDeposit,
   setRentalDueWaiver,
   type CloseRentalPayload,
   type CreateCollectionPayload,
@@ -21,21 +21,32 @@ import { rentalKeys } from "./useRentalsQuery";
 async function invalidateAll(
   queryClient: ReturnType<typeof useQueryClient>,
   rentalId?: string,
+  riderId?: string,
 ) {
   await queryClient.invalidateQueries({ queryKey: rentalKeys.all });
+  const tasks: Promise<unknown>[] = [];
   if (rentalId) {
-    await Promise.all([
+    tasks.push(
       queryClient.invalidateQueries({ queryKey: rentalKeys.detail(rentalId) }),
       queryClient.invalidateQueries({ queryKey: rentalKeys.dues(rentalId) }),
       queryClient.invalidateQueries({
         queryKey: rentalKeys.collections(rentalId),
       }),
-      queryClient.invalidateQueries({ queryKey: rentalKeys.deposit(rentalId) }),
-      queryClient.invalidateQueries({
-        queryKey: [...rentalKeys.all, "deposit-ledger"],
-      }),
-    ]);
+    );
   }
+  if (riderId) {
+    tasks.push(
+      queryClient.invalidateQueries({
+        queryKey: rentalKeys.riderDeposit(riderId),
+      }),
+    );
+  }
+  tasks.push(
+    queryClient.invalidateQueries({
+      queryKey: [...rentalKeys.all, "deposit-ledger"],
+    }),
+  );
+  await Promise.all(tasks);
 }
 
 export function useRentalMutations() {
@@ -96,14 +107,15 @@ export function useRentalMutations() {
     }),
     receiveDepositMutation: useMutation({
       mutationFn: ({
-        id,
+        riderId,
         payload,
       }: {
-        id: string;
+        riderId: string;
+        rentalId?: string;
         payload: ReceiveDepositPayload;
-      }) => receiveRentalDeposit(id, payload),
+      }) => receiveRiderDeposit(riderId, payload),
       onSuccess: async (_data, variables) => {
-        await invalidateAll(queryClient, variables.id);
+        await invalidateAll(queryClient, variables.rentalId, variables.riderId);
         notifySuccess("Deposit received");
       },
       onError: (error) =>
@@ -111,14 +123,15 @@ export function useRentalMutations() {
     }),
     refundDepositMutation: useMutation({
       mutationFn: ({
-        id,
+        riderId,
         payload,
       }: {
-        id: string;
+        riderId: string;
+        rentalId?: string;
         payload: RefundDepositPayload;
-      }) => refundRentalDeposit(id, payload),
+      }) => refundRiderDeposit(riderId, payload),
       onSuccess: async (_data, variables) => {
-        await invalidateAll(queryClient, variables.id);
+        await invalidateAll(queryClient, variables.rentalId, variables.riderId);
         notifySuccess("Deposit refunded");
       },
       onError: (error) =>

@@ -23,6 +23,7 @@ export const INITIAL_DEPOSIT_FORM = {
     | "BANK_TRANSFER"
     | "CHEQUE"
     | "OTHER",
+  payerType: "RIDER" as "RIDER" | "CLIENT",
   reference: "",
   reason: "",
   deductionAmount: "",

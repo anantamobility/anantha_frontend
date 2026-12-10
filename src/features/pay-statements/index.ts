@@ -1,1 +1,3 @@
-export { default as PayStatementsPage } from "./payStatements.page";
+export { RentalPayStatementsSection } from "./components/RentalPayStatementsSection";
+export { PayStatementGenerateDialog } from "./components/PayStatementGenerateDialog";
+export { PayStatementDetailDialog } from "./components/PayStatementDetailDialog";

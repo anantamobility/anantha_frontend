@@ -21,14 +21,7 @@ export type CreateRentalPayload = {
   notes?: string | null;
 };
 
-export type CloseRentalDepositRefund = {
-  amount: string;
-  reference?: string;
-  reason?: string;
-};
-
 export type CloseRentalPayload = {
-  depositRefund?: CloseRentalDepositRefund | null;
   notes?: string;
 };
 
@@ -62,6 +55,7 @@ export type ReceiveDepositPayload = {
     | "BANK_TRANSFER"
     | "CHEQUE"
     | "OTHER";
+  payerType?: "RIDER" | "CLIENT";
   reference?: string | null;
   reason?: string | null;
   receivedAt?: string;
@@ -184,6 +178,35 @@ export async function refundRentalDeposit(
   const response = await apiClient.post(`/rentals/${id}/deposit/refund`, payload, {
     headers: idempotencyHeaders(),
   });
+  return unwrapData<unknown>(response.data);
+}
+
+export async function getRiderDeposit(riderId: string) {
+  const response = await apiClient.get(`/riders/${riderId}/deposit`);
+  return unwrapData<RentalDepositView>(response.data);
+}
+
+export async function receiveRiderDeposit(
+  riderId: string,
+  payload: ReceiveDepositPayload,
+) {
+  const response = await apiClient.post(
+    `/riders/${riderId}/deposit/receive`,
+    payload,
+    { headers: idempotencyHeaders() },
+  );
+  return unwrapData<unknown>(response.data);
+}
+
+export async function refundRiderDeposit(
+  riderId: string,
+  payload: RefundDepositPayload,
+) {
+  const response = await apiClient.post(
+    `/riders/${riderId}/deposit/refund`,
+    payload,
+    { headers: idempotencyHeaders() },
+  );
   return unwrapData<unknown>(response.data);
 }
 

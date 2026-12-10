@@ -118,7 +118,6 @@ export type RateCard = {
   dailyRate: string | number;
   weeklyRate?: string | number | null;
   monthlyRate?: string | number | null;
-  securityDeposit?: string | number | null;
   vehicleCategory?: string | null;
   terms?: unknown;
   isActive: boolean;
@@ -240,7 +239,7 @@ export type Collection = {
 
 export type Deposit = {
   id: string;
-  rentalId?: string;
+  riderId?: string;
   amountRequired?: string | number;
   status?: string;
   dueDate?: string | null;
