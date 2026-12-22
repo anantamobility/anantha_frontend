@@ -16,6 +16,19 @@ export function activeVehicleLabel(rental: Rental) {
   return assignment?.vehicle?.registrationNumber ?? "—";
 }
 
+export function moneyNumber(value: string | number | null | undefined) {
+  const amount = Number(value ?? 0);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+/** Remaining rider deposit still required before a rental can be created directly. */
+export function depositRemaining(
+  amountRequired: string | number | null | undefined,
+  balance: string | number | null | undefined,
+) {
+  return Math.max(0, moneyNumber(amountRequired) - moneyNumber(balance));
+}
+
 /** Backend: assign/deploy only IDLE vehicles whose current base location is this hub. */
 export function idleVehiclesAtHub(vehicles: Vehicle[], hubId: string) {
   if (!hubId) return [];

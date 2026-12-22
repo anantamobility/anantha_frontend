@@ -21,6 +21,7 @@ const ClientsPage = lazy(() => import("@/features/clients/clients.page"));
 const RateCardsPage = lazy(() => import("@/features/ratecards/ratecards.page"));
 const StaffPage = lazy(() => import("@/features/staff/staff.page"));
 const RentalsPage = lazy(() => import("@/features/rentals/rentals.page"));
+const ApprovalsPage = lazy(() => import("@/features/approvals/approvals.page"));
 const LedgerPage = lazy(() => import("@/features/ledger/ledger.page"));
 const ReportsPage = lazy(() => import("@/features/reports/reports.page"));
 const DashboardPage = lazy(() => import("@/features/dashboard/dashboard.page"));
@@ -104,6 +105,14 @@ export default function AppRoutes() {
             element={
               <LazyPage>
                 <RentalsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/approvals"
+            element={
+              <LazyPage>
+                <ApprovalsPage />
               </LazyPage>
             }
           />

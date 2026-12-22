@@ -6,17 +6,11 @@ import {
   FormSection,
   inputClass,
 } from "@/features/shared/components/common";
-import type {
-  Client,
-  Hub,
-  RateCard,
-  Rider,
-  Vehicle,
-} from "@/features/shared/entities";
+import type { Client, Hub, RateCard, Rider } from "@/features/shared/entities";
 import { formatMoney } from "@/features/shared/utils/money";
 import { formatBatteryType } from "@/features/shared/utils/batteryType";
 import type { RentalCreateFormState } from "../constants";
-import { idleVehiclesAtHub } from "../utils";
+import { moneyNumber } from "../utils";
 
 type Props = {
   open: boolean;
@@ -27,13 +21,16 @@ type Props = {
   clients: Client[];
   hubs: Hub[];
   riders: Rider[];
-  vehicles: Vehicle[];
   rateCards: RateCard[];
   clientsLoading: boolean;
   hubsLoading: boolean;
   ridersLoading: boolean;
-  vehiclesLoading: boolean;
   rateCardsLoading: boolean;
+  depositRequired: string | number | null;
+  depositBalance: string | number | null;
+  depositRemainingAmount: number | null;
+  depositLoading: boolean;
+  depositError: boolean;
   isPending: boolean;
 };
 
@@ -67,13 +64,16 @@ export function RentalFormDialog({
   clients,
   hubs,
   riders,
-  vehicles,
   rateCards,
   clientsLoading,
   hubsLoading,
   ridersLoading,
-  vehiclesLoading,
   rateCardsLoading,
+  depositRequired,
+  depositBalance,
+  depositRemainingAmount,
+  depositLoading,
+  depositError,
   isPending,
 }: Props) {
   const selectedClient = clients.find((c) => c.id === form.clientId) ?? null;
@@ -82,8 +82,10 @@ export function RentalFormDialog({
   const selectedRider = riders.find((r) => r.id === form.riderId) ?? null;
 
   const riderLocked = Boolean(form.riderId);
+  const depositAmount = moneyNumber(form.depositAmount);
+  const isShortfall =
+    depositRemainingAmount != null && depositAmount < depositRemainingAmount;
 
-  const idleVehicles = idleVehiclesAtHub(vehicles, form.hubId);
   const matchingRateCards = rateCards.filter(
     (c) =>
       c.isActive !== false &&
@@ -96,6 +98,7 @@ export function RentalFormDialog({
         ...prev,
         riderId: "",
         clientId: prev.rentalType === "B2C" ? "" : prev.clientId,
+        depositAmount: "",
       }));
       return;
     }
@@ -109,6 +112,7 @@ export function RentalFormDialog({
       ...prev,
       riderId: rider.id,
       rentalType,
+      depositAmount: "",
       b2cMode:
         rentalType === "B2C" ? asB2cMode(rider.b2cMode) : prev.b2cMode,
       b2bRiderMgmt:
@@ -133,8 +137,8 @@ export function RentalFormDialog({
   return (
     <EntityFormDialog open={open} title="Create rental" onClose={close}>
       <p className="mb-3 text-sm text-muted-foreground">
-        Rider is required. Period and rates come from the rate card; security
-        deposit comes from the rider.
+        Rider is required. Period and rates come from the rate card. Collect the
+        security deposit here; assign a vehicle later from rental detail.
       </p>
       <form className="space-y-4" onSubmit={onSubmit}>
         <FormSection title="Parties">
@@ -269,66 +273,32 @@ export function RentalFormDialog({
         </FormSection>
 
         <FormSection title="Assignment">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Hub">
-              <select
-                className={inputClass}
-                value={form.hubId}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    hubId: event.target.value,
-                    vehicleId: "",
-                  }))
-                }
-                disabled={hubsLoading}
-                required
-              >
-                <option value="">
-                  {hubsLoading ? "Loading hubs…" : "Select hub"}
+          <Field label="Hub">
+            <select
+              className={inputClass}
+              value={form.hubId}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  hubId: event.target.value,
+                }))
+              }
+              disabled={hubsLoading}
+              required
+            >
+              <option value="">
+                {hubsLoading ? "Loading hubs…" : "Select hub"}
+              </option>
+              {hubs.map((hub) => (
+                <option key={hub.id} value={hub.id}>
+                  {hub.name}
                 </option>
-                {hubs.map((hub) => (
-                  <option key={hub.id} value={hub.id}>
-                    {hub.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Vehicle (IDLE)">
-              <select
-                className={inputClass}
-                value={form.vehicleId}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    vehicleId: event.target.value,
-                  }))
-                }
-                disabled={vehiclesLoading || !form.hubId}
-                required
-              >
-                <option value="">
-                  {vehiclesLoading
-                    ? "Loading vehicles…"
-                    : !form.hubId
-                      ? "Select a hub first"
-                      : idleVehicles.length
-                        ? "Select idle vehicle"
-                        : "No idle vehicles at this hub"}
-                </option>
-                {idleVehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.registrationNumber}
-                    {vehicle.model ? ` · ${vehicle.model}` : ""}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
+              ))}
+            </select>
+          </Field>
           <p className="mt-1 text-xs text-muted-foreground">
-            Assigned on create. Only IDLE vehicles whose base location matches
-            the selected hub are listed. Deploy-out is for later reassignment
-            from detail.
+            Vehicle is not assigned on create. After the rental is created or a
+            shortfall is approved, deploy an IDLE vehicle from rental detail.
           </p>
 
           <Field label="Rate card">
@@ -404,11 +374,125 @@ export function RentalFormDialog({
           </div>
         </FormSection>
 
+        <FormSection title="Security deposit">
+          {!form.riderId ? (
+            <p className="text-sm text-muted-foreground">
+              Select a rider to load the required deposit.
+            </p>
+          ) : depositLoading ? (
+            <p className="text-sm text-muted-foreground">Loading deposit…</p>
+          ) : depositError ? (
+            <p className="text-sm text-muted-foreground">
+              Could not load this rider’s deposit. Set the security deposit on
+              the rider before creating a rental.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                <p>Required: {formatMoney(depositRequired)}</p>
+                <p>Balance: {formatMoney(depositBalance)}</p>
+                <p>Remaining: {formatMoney(depositRemainingAmount)}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Amount received now">
+                  <input
+                    className={inputClass}
+                    value={form.depositAmount}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        depositAmount: event.target.value,
+                      }))
+                    }
+                    inputMode="decimal"
+                    required
+                  />
+                </Field>
+                <Field label="Payment method">
+                  <select
+                    className={inputClass}
+                    value={form.depositPaymentMethod}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        depositPaymentMethod: event.target
+                          .value as RentalCreateFormState["depositPaymentMethod"],
+                      }))
+                    }
+                    disabled={depositAmount <= 0}
+                    required={depositAmount > 0}
+                  >
+                    <option value="CASH">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="CARD">Card</option>
+                    <option value="BANK_TRANSFER">Bank transfer</option>
+                    <option value="CHEQUE">Cheque</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </Field>
+                {form.rentalType === "B2B" ? (
+                  <Field label="Payer">
+                    <select
+                      className={inputClass}
+                      value={form.depositPayerType}
+                      onChange={(event) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          depositPayerType:
+                            event.target.value === "CLIENT" ? "CLIENT" : "RIDER",
+                        }))
+                      }
+                    >
+                      <option value="RIDER">Rider</option>
+                      <option value="CLIENT">Client</option>
+                    </select>
+                  </Field>
+                ) : null}
+                <Field label="Reference">
+                  <input
+                    className={inputClass}
+                    value={form.depositReference}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        depositReference: event.target.value,
+                      }))
+                    }
+                    placeholder="Optional"
+                  />
+                </Field>
+              </div>
+              {isShortfall ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    Amount is below the remaining deposit. Submitting requests
+                    approval; the rental is created only after another user
+                    approves it.
+                  </p>
+                  <Field label="Shortfall reason">
+                    <input
+                      className={inputClass}
+                      value={form.depositReason}
+                      onChange={(event) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          depositReason: event.target.value,
+                        }))
+                      }
+                      placeholder="Optional"
+                    />
+                  </Field>
+                </>
+              ) : null}
+            </div>
+          )}
+        </FormSection>
+
         <div className="flex justify-end gap-2 pt-2">
           <FormActions
             onCancel={close}
             loading={isPending}
-            submitLabel="Create rental"
+            submitLabel={isShortfall ? "Request approval" : "Create rental"}
           />
         </div>
       </form>

@@ -20,6 +20,7 @@ export const APP_NAV: NavEntry[] = [
     children: [
       { label: "Dashboard", path: "/dashboard", resource: "dashboard" },
       { label: "Rentals", path: "/rentals", resource: "rental" },
+      { label: "Approvals", path: "/approvals", resource: "approval" },
       { label: "Ledger", path: "/ledger", resource: "ledgerEntry" },
       { label: "Reports", path: "/reports", resource: "report" },
     ],

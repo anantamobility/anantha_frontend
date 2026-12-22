@@ -8,6 +8,19 @@ import type {
   RentalDuePeriod,
 } from "@/features/shared/entities";
 
+export type RentalDepositPayload = {
+  amount: string;
+  paymentMethod?:
+    | "CASH"
+    | "UPI"
+    | "CARD"
+    | "BANK_TRANSFER"
+    | "CHEQUE"
+    | "OTHER";
+  payerType?: "RIDER" | "CLIENT";
+  reference?: string | null;
+};
+
 export type CreateRentalPayload = {
   rentalType: "B2C" | "B2B";
   b2cMode?: "AML_RIDER" | "INDIVIDUAL_RIDER" | null;
@@ -15,10 +28,14 @@ export type CreateRentalPayload = {
   clientId?: string | null;
   riderId: string;
   hubId: string;
-  vehicleId: string;
   rateCardId: string;
   startDate: string;
   notes?: string | null;
+  deposit: RentalDepositPayload;
+};
+
+export type RentalDepositShortfallPayload = CreateRentalPayload & {
+  reason?: string;
 };
 
 export type CloseRentalPayload = {
@@ -115,6 +132,17 @@ export async function getRental(id: string) {
 export async function createRental(payload: CreateRentalPayload) {
   const response = await apiClient.post("/rentals", payload);
   return unwrapData<{ rental: Rental }>(response.data).rental;
+}
+
+export async function createRentalDepositShortfall(
+  payload: RentalDepositShortfallPayload,
+) {
+  const response = await apiClient.post(
+    "/approvals/rental-deposit-shortfall",
+    payload,
+  );
+  return unwrapData<{ approval: { id: string; status: string } }>(response.data)
+    .approval;
 }
 
 export async function closeRental(id: string, payload: CloseRentalPayload = {}) {

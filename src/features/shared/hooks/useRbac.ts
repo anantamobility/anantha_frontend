@@ -22,6 +22,7 @@ const ROLE_MODULE_ACCESS: Record<string, string[]> = {
     "dashboard",
     "role",
     "auditLog",
+    "approval",
   ],
   SUPERVISOR: [
     "client",
@@ -35,6 +36,7 @@ const ROLE_MODULE_ACCESS: Record<string, string[]> = {
     "dashboard",
     "role",
     "auditLog",
+    "approval",
   ],
 };
 

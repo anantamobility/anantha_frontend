@@ -5,10 +5,20 @@ export const EMPTY_CREATE = {
   clientId: "",
   riderId: "",
   hubId: "",
-  vehicleId: "",
   rateCardId: "",
   startDate: new Date().toISOString().slice(0, 10),
   notes: "",
+  depositAmount: "",
+  depositPaymentMethod: "CASH" as
+    | "CASH"
+    | "UPI"
+    | "CARD"
+    | "BANK_TRANSFER"
+    | "CHEQUE"
+    | "OTHER",
+  depositPayerType: "RIDER" as "RIDER" | "CLIENT",
+  depositReference: "",
+  depositReason: "",
 };
 
 export type RentalCreateFormState = typeof EMPTY_CREATE;

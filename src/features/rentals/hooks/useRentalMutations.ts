@@ -5,6 +5,7 @@ import {
   closeRental,
   createCollection,
   createRental,
+  createRentalDepositShortfall,
   generateRentalDues,
   receiveRiderDeposit,
   refundRiderDeposit,
@@ -12,6 +13,7 @@ import {
   type CloseRentalPayload,
   type CreateCollectionPayload,
   type CreateRentalPayload,
+  type RentalDepositShortfallPayload,
   type ReceiveDepositPayload,
   type RefundDepositPayload,
   type RentalDueWaiverPayload,
@@ -57,10 +59,24 @@ export function useRentalMutations() {
       mutationFn: (payload: CreateRentalPayload) => createRental(payload),
       onSuccess: async () => {
         await invalidateAll(queryClient);
-        notifySuccess("Rental created");
+        notifySuccess("Rental created — deploy a vehicle from rental detail");
       },
       onError: (error) =>
         notifyError(getErrorMessage(error, "Failed to create rental")),
+    }),
+    shortfallMutation: useMutation({
+      mutationFn: (payload: RentalDepositShortfallPayload) =>
+        createRentalDepositShortfall(payload),
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: ["approvals"] });
+        notifySuccess(
+          "Deposit shortfall sent for approval. The rental is created after approval.",
+        );
+      },
+      onError: (error) =>
+        notifyError(
+          getErrorMessage(error, "Failed to request deposit shortfall approval"),
+        ),
     }),
     closeMutation: useMutation({
       mutationFn: ({

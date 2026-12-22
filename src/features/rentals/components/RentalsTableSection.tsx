@@ -98,7 +98,7 @@ export function RentalsTableSection({
     <>
       <PageHeader
         title="Rentals"
-        description="Create and manage live rentals, dues, and deposits."
+        description="Create a rental, then deploy a vehicle from rental detail."
         actions={
           canWrite ? (
             <button
