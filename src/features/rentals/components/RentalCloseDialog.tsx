@@ -48,8 +48,9 @@ export function RentalCloseDialog({
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Return the vehicle, then refund the deposit to 0. Close returns 409
-          while a balance is held.
+          Return the vehicle, then refund the refundable deposit to 0. Close
+          returns 409 while a refundable balance is held. The non-refundable
+          amount may remain.
         </p>
         <Field label="Notes (optional)">
           <textarea

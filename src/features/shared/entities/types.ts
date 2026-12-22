@@ -13,17 +13,22 @@ export type Hub = {
   createdAt?: string;
 };
 
-export type VehicleTyre = {
-  position?: string | null;
-  size?: string | null;
-  serialNumber?: string | null;
-  brand?: string | null;
+export type BatteryType = "SINGLE_BATTERY" | "DOUBLE_BATTERY";
+
+export type VehicleHubRef = {
+  id: string;
+  name: string;
+  hubCode: string;
+  isActive?: boolean;
 };
 
 export type Vehicle = {
   id: string;
   registrationNumber: string;
-  hubId?: string | null;
+  assignedHubId?: string | null;
+  assignedHub?: VehicleHubRef | null;
+  baseLocationId?: string | null;
+  baseLocation?: VehicleHubRef | null;
   make?: string | null;
   model?: string | null;
   year?: number | null;
@@ -33,15 +38,11 @@ export type Vehicle = {
   status: string;
   statusChangedAt?: string | null;
   isActive: boolean;
-  vehicleCategory?: string | null;
-  vehicleType?: string | null;
-  batteryType?: string | null;
+  batteryType?: BatteryType | string | null;
   batteryCapacity?: number | null;
   nominalRange?: number | null;
   chargingOptions?: string | null;
   chargerProvided?: boolean | null;
-  noOfTyres?: number | null;
-  tyres?: VehicleTyre[] | null;
   batteryNumber?: string | null;
   batteryModelNumber?: string | null;
   batteryBrand?: string | null;
@@ -118,7 +119,7 @@ export type RateCard = {
   dailyRate: string | number;
   weeklyRate?: string | number | null;
   monthlyRate?: string | number | null;
-  vehicleCategory?: string | null;
+  batteryType?: BatteryType | string | null;
   terms?: unknown;
   isActive: boolean;
 };
@@ -241,6 +242,8 @@ export type Deposit = {
   id: string;
   riderId?: string;
   amountRequired?: string | number;
+  nonRefundableAmount?: string | number;
+  refundableAmount?: string | number;
   status?: string;
   dueDate?: string | null;
   notes?: string | null;

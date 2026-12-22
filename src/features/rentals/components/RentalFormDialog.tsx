@@ -14,7 +14,9 @@ import type {
   Vehicle,
 } from "@/features/shared/entities";
 import { formatMoney } from "@/features/shared/utils/money";
+import { formatBatteryType } from "@/features/shared/utils/batteryType";
 import type { RentalCreateFormState } from "../constants";
+import { idleVehiclesAtHub } from "../utils";
 
 type Props = {
   open: boolean;
@@ -81,7 +83,7 @@ export function RentalFormDialog({
 
   const riderLocked = Boolean(form.riderId);
 
-  const idleVehicles = vehicles.filter((v) => v.status === "IDLE");
+  const idleVehicles = idleVehiclesAtHub(vehicles, form.hubId);
   const matchingRateCards = rateCards.filter(
     (c) =>
       c.isActive !== false &&
@@ -273,7 +275,11 @@ export function RentalFormDialog({
                 className={inputClass}
                 value={form.hubId}
                 onChange={(event) =>
-                  setForm((prev) => ({ ...prev, hubId: event.target.value }))
+                  setForm((prev) => ({
+                    ...prev,
+                    hubId: event.target.value,
+                    vehicleId: "",
+                  }))
                 }
                 disabled={hubsLoading}
                 required
@@ -298,15 +304,17 @@ export function RentalFormDialog({
                     vehicleId: event.target.value,
                   }))
                 }
-                disabled={vehiclesLoading}
+                disabled={vehiclesLoading || !form.hubId}
                 required
               >
                 <option value="">
                   {vehiclesLoading
                     ? "Loading vehicles…"
-                    : idleVehicles.length
-                      ? "Select idle vehicle"
-                      : "No idle vehicles"}
+                    : !form.hubId
+                      ? "Select a hub first"
+                      : idleVehicles.length
+                        ? "Select idle vehicle"
+                        : "No idle vehicles at this hub"}
                 </option>
                 {idleVehicles.map((vehicle) => (
                   <option key={vehicle.id} value={vehicle.id}>
@@ -318,7 +326,9 @@ export function RentalFormDialog({
             </Field>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Assigned on create. Deploy-out is for later reassignment from detail.
+            Assigned on create. Only IDLE vehicles whose base location matches
+            the selected hub are listed. Deploy-out is for later reassignment
+            from detail.
           </p>
 
           <Field label="Rate card">
@@ -344,6 +354,9 @@ export function RentalFormDialog({
               {matchingRateCards.map((card) => (
                 <option key={card.id} value={card.id}>
                   {card.name} · {card.collectionPeriod ?? "WEEKLY"}
+                  {card.batteryType
+                    ? ` · ${formatBatteryType(card.batteryType)}`
+                    : ""}
                 </option>
               ))}
             </select>
@@ -351,6 +364,7 @@ export function RentalFormDialog({
           {selectedRateCard ? (
             <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
               <p>Period: {selectedRateCard.collectionPeriod ?? "WEEKLY"}</p>
+              <p>Battery: {formatBatteryType(selectedRateCard.batteryType)}</p>
               <p>
                 Daily {formatMoney(selectedRateCard.dailyRate)} · Weekly{" "}
                 {formatMoney(selectedRateCard.weeklyRate)} · Monthly{" "}

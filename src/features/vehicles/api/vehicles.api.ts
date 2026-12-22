@@ -1,6 +1,6 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
-import type { Vehicle, VehicleTyre } from "@/features/shared/entities";
+import type { BatteryType, Vehicle } from "@/features/shared/entities";
 import { sanitizeImportRows } from "@/features/shared/utils/importRows";
 import type {
   VehicleImportCommitResponse,
@@ -29,9 +29,15 @@ function prepareVehicleImportRows(rows: VehicleImportRow[]) {
   );
 }
 
+export type VehicleListParams = PaginatedListParams & {
+  status?: string;
+  assignedHubId?: string;
+  baseLocationId?: string;
+  unassigned?: boolean;
+};
+
 export type VehiclePayload = {
   registrationNumber: string;
-  hubId?: string | null;
   make?: string | null;
   model?: string | null;
   year?: number | null;
@@ -39,15 +45,11 @@ export type VehiclePayload = {
   vin?: string | null;
   acquiredAt?: string | null;
   isActive?: boolean;
-  vehicleCategory?: string | null;
-  vehicleType?: string | null;
-  batteryType?: string | null;
+  batteryType: BatteryType;
   batteryCapacity?: number | null;
   nominalRange?: number | null;
   chargingOptions?: string | null;
   chargerProvided?: boolean | null;
-  noOfTyres?: number | null;
-  tyres?: VehicleTyre[] | null;
   batteryNumber?: string | null;
   batteryModelNumber?: string | null;
   batteryBrand?: string | null;
@@ -75,19 +77,19 @@ export type VehiclePayload = {
 };
 
 export type VehicleStatusPayload = {
-  status:
-    | "IDLE"
-    | "DEPLOYED"
-    | "IN_SERVICE"
-    | "UNDER_REPAIR"
-    | "OUT_OF_SERVICE"
-    | "RETIRED";
+  status: "IDLE" | "DEPLOYED" | "IN_SERVICE" | "DAMAGED";
   reason?: string;
   notes?: string;
 };
 
-export async function listVehicles(params: PaginatedListParams) {
-  const response = await apiClient.get("/vehicles", { params });
+export async function listVehicles(params: VehicleListParams) {
+  const { unassigned, ...rest } = params;
+  const response = await apiClient.get("/vehicles", {
+    params: {
+      ...rest,
+      ...(unassigned ? { unassigned: "true" } : {}),
+    },
+  });
   return unwrapData<{ vehicles: Vehicle[]; pagination: PaginationMeta }>(response.data);
 }
 

@@ -71,6 +71,7 @@ export type RefundDepositPayload = {
 export type RentalDepositView = {
   deposit: Deposit;
   balance: string | number;
+  refundableBalance: string | number;
   totalCredits: string | number;
   totalDebits: string | number;
 };
@@ -230,6 +231,7 @@ export async function getDepositLedger(
   return unwrapData<{
     depositId: string;
     balance: string | number;
+    refundableBalance: string | number;
     totalCredits: string | number;
     totalDebits: string | number;
     transactions: DepositLedgerTransaction[];

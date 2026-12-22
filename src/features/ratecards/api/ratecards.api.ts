@@ -1,6 +1,6 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
-import type { RateCard } from "@/features/shared/entities";
+import type { BatteryType, RateCard } from "@/features/shared/entities";
 
 /**
  * Body keys accepted by backend createRateCardSchema / updateRateCardSchema (.strict()).
@@ -15,7 +15,7 @@ export type RateCardPayload = {
   dailyRate: string;
   weeklyRate?: string | null;
   monthlyRate?: string | null;
-  vehicleCategory?: string | null;
+  batteryType: BatteryType;
   terms?: unknown;
   isActive?: boolean;
 };
@@ -29,7 +29,7 @@ const RATE_CARD_PAYLOAD_KEYS = [
   "dailyRate",
   "weeklyRate",
   "monthlyRate",
-  "vehicleCategory",
+  "batteryType",
   "terms",
   "isActive",
 ] as const satisfies ReadonlyArray<keyof RateCardPayload>;

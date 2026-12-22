@@ -79,10 +79,6 @@ export default function RidersPage() {
     dateOfLastWorkingDay: toDateInput(detail.dateOfLastWorkingDay),
     bankName: detail.bankName ?? "",
     branch: detail.branch ?? "",
-    securityDepositAmount:
-      detail.securityDepositAmount == null
-        ? ""
-        : String(detail.securityDepositAmount),
     rentalType: (detail.rentalType as "B2C" | "B2B") || "B2C",
     b2cMode: (detail.b2cMode as RiderFormState["b2cMode"]) || "AML_RIDER",
     b2bRiderMgmt:
@@ -112,7 +108,6 @@ export default function RidersPage() {
     dateOfLastWorkingDay: emptyToDate(form.dateOfLastWorkingDay),
     bankName: emptyToNull(form.bankName),
     branch: emptyToNull(form.branch),
-    securityDepositAmount: emptyToNull(form.securityDepositAmount),
     rentalType: form.rentalType,
     b2cMode: form.rentalType === "B2C" ? form.b2cMode : null,
     b2bRiderMgmt: form.rentalType === "B2B" ? form.b2bRiderMgmt : null,

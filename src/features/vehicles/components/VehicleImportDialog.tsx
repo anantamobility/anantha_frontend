@@ -157,8 +157,10 @@ export function VehicleImportDialog({
             Registration Number
           </span>{" "}
           and{" "}
-          <span className="font-medium text-foreground">Hub Code</span> (not
-          hub UUID). Status is set to IDLE by the server. Max 500 rows.
+          <span className="font-medium text-foreground">Battery Type</span>{" "}
+          (SINGLE_BATTERY or DOUBLE_BATTERY). Vehicles import unassigned —
+          assign them to a hub afterwards.
+          Status is set to IDLE by the server. Max 500 rows.
         </p>
 
         <div className="flex flex-wrap gap-2">

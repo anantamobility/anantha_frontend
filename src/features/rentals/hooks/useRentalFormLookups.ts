@@ -14,7 +14,7 @@ export function useRentalFormLookups(formOpen: boolean) {
   const clientsQuery = useClientsQuery(undefined, formOpen);
   const hubsQuery = useHubsQuery(undefined, formOpen);
   const ridersQuery = useRidersQuery(undefined, formOpen);
-  const vehiclesQuery = useVehiclesQuery(undefined, formOpen);
+  const vehiclesQuery = useVehiclesQuery({ status: "IDLE" }, formOpen);
   const rateCardsQuery = useRateCardsQuery();
 
   // Why: opening with a warm cache would skip fetch under staleTime; force refresh.

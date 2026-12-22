@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Vehicle } from "@/features/shared/entities";
+import type { Hub, Vehicle } from "@/features/shared/entities";
 import {
   DataTable,
   LoadingSkeleton,
@@ -7,18 +7,27 @@ import {
   PaginationBar,
   SearchBar,
   StatusBadge,
+  inputClass,
   type DataTableColumn,
 } from "@/features/shared/components/common";
 import type { PaginationMeta } from "@/features/shared/api/types";
+import { VEHICLE_STATUSES } from "../constants";
 
 type VehiclesTableSectionProps = {
   canManageMasterData: boolean;
   isLoading: boolean;
   vehicles: Vehicle[];
+  hubs: Hub[];
   pagination: PaginationMeta | undefined;
   page: number;
   search: string;
+  status: string;
+  assignedHubId: string;
+  unassignedOnly: boolean;
   onSearchChange: (value: string) => void;
+  onStatusChange: (value: string) => void;
+  onAssignedHubChange: (value: string) => void;
+  onUnassignedOnlyChange: (value: boolean) => void;
   onPageChange: (page: number) => void;
   onImportClick: () => void;
   onAddClick: () => void;
@@ -27,14 +36,26 @@ type VehiclesTableSectionProps = {
   onDelete: (id: string) => void;
 };
 
+function hubLabel(hub: Vehicle["assignedHub"]) {
+  if (!hub) return "Unassigned";
+  return `${hub.name} (${hub.hubCode})`;
+}
+
 export function VehiclesTableSection({
   canManageMasterData,
   isLoading,
   vehicles,
+  hubs,
   pagination,
   page,
   search,
+  status,
+  assignedHubId,
+  unassignedOnly,
   onSearchChange,
+  onStatusChange,
+  onAssignedHubChange,
+  onUnassignedOnlyChange,
   onPageChange,
   onImportClick,
   onAddClick,
@@ -49,6 +70,16 @@ export function VehiclesTableSection({
         id: "vehicle",
         header: "Make / Model",
         cell: (row) => [row.make, row.model].filter(Boolean).join(" ") || "—",
+      },
+      {
+        id: "assignedHub",
+        header: "Assigned hub",
+        cell: (row) => hubLabel(row.assignedHub),
+      },
+      {
+        id: "baseLocation",
+        header: "Base location",
+        cell: (row) => hubLabel(row.baseLocation),
       },
       { id: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
       {
@@ -91,7 +122,7 @@ export function VehiclesTableSection({
     <>
       <PageHeader
         title="Vehicles"
-        description="Fleet inventory by hub — full asset profile."
+        description="Fleet inventory. New vehicles start unassigned until a hub assignment."
         actions={
           canManageMasterData ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -113,12 +144,53 @@ export function VehiclesTableSection({
           ) : null
         }
       />
-      <div className="mb-4">
-        <SearchBar
-          value={search}
-          onChange={onSearchChange}
-          placeholder="Search vehicles…"
-        />
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-[220px] flex-1">
+          <SearchBar
+            value={search}
+            onChange={onSearchChange}
+            placeholder="Search vehicles…"
+          />
+        </div>
+        <label className="block min-w-[140px] text-xs">
+          <span className="mb-1 block font-medium text-muted-foreground">Status</span>
+          <select
+            className={inputClass}
+            value={status}
+            onChange={(e) => onStatusChange(e.target.value)}
+          >
+            <option value="">All</option>
+            {VEHICLE_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {value.replaceAll("_", " ")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block min-w-[180px] text-xs">
+          <span className="mb-1 block font-medium text-muted-foreground">Assigned hub</span>
+          <select
+            className={inputClass}
+            value={assignedHubId}
+            disabled={unassignedOnly}
+            onChange={(e) => onAssignedHubChange(e.target.value)}
+          >
+            <option value="">All hubs</option>
+            {hubs.map((hub) => (
+              <option key={hub.id} value={hub.id}>
+                {hub.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex h-9 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={unassignedOnly}
+            onChange={(e) => onUnassignedOnlyChange(e.target.checked)}
+          />
+          Unassigned only
+        </label>
       </div>
       {isLoading ? (
         <LoadingSkeleton />

@@ -1,7 +1,8 @@
 export type {
   Hub,
   Vehicle,
-  VehicleTyre,
+  VehicleHubRef,
+  BatteryType,
   Rider,
   RiderUser,
   RateCard,

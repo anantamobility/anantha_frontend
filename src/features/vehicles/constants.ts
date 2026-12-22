@@ -4,9 +4,7 @@ export const VEHICLE_STATUSES: VehicleStatusPayload["status"][] = [
   "IDLE",
   "DEPLOYED",
   "IN_SERVICE",
-  "UNDER_REPAIR",
-  "OUT_OF_SERVICE",
-  "RETIRED",
+  "DAMAGED",
 ];
 
 export const INITIAL_VEHICLE_STATUS_FORM = {

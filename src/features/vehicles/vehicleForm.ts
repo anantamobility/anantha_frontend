@@ -1,15 +1,15 @@
-import type { Vehicle, VehicleTyre } from "@/features/shared/entities";
+import type { BatteryType, Vehicle } from "@/features/shared/entities";
 import {
   emptyToDate,
   emptyToNull,
   emptyToNumber,
   toDateInput,
 } from "@/features/shared/utils/formValues";
+import { isBatteryType } from "@/features/shared/utils/batteryType";
 import type { VehiclePayload } from "./api/vehicles.api";
 
 export type VehicleFormState = {
   registrationNumber: string;
-  hubId: string;
   make: string;
   model: string;
   year: string;
@@ -17,15 +17,11 @@ export type VehicleFormState = {
   vin: string;
   acquiredAt: string;
   isActive: boolean;
-  vehicleCategory: string;
-  vehicleType: string;
-  batteryType: string;
+  batteryType: "" | BatteryType;
   batteryCapacity: string;
   nominalRange: string;
   chargingOptions: string;
   chargerProvided: "" | "true" | "false";
-  noOfTyres: string;
-  tyres: VehicleTyre[];
   batteryNumber: string;
   batteryModelNumber: string;
   batteryBrand: string;
@@ -54,7 +50,6 @@ export type VehicleFormState = {
 
 export const EMPTY_VEHICLE_FORM: VehicleFormState = {
   registrationNumber: "",
-  hubId: "",
   make: "",
   model: "",
   year: "",
@@ -62,15 +57,11 @@ export const EMPTY_VEHICLE_FORM: VehicleFormState = {
   vin: "",
   acquiredAt: "",
   isActive: true,
-  vehicleCategory: "",
-  vehicleType: "",
   batteryType: "",
   batteryCapacity: "",
   nominalRange: "",
   chargingOptions: "",
   chargerProvided: "",
-  noOfTyres: "",
-  tyres: [],
   batteryNumber: "",
   batteryModelNumber: "",
   batteryBrand: "",
@@ -97,10 +88,15 @@ export const EMPTY_VEHICLE_FORM: VehicleFormState = {
   insuranceThirdParty: "",
 };
 
+function asBatteryType(
+  value: string | null | undefined,
+): "" | BatteryType {
+  return value && isBatteryType(value) ? value : "";
+}
+
 export function vehicleToForm(vehicle: Vehicle): VehicleFormState {
   return {
     registrationNumber: vehicle.registrationNumber,
-    hubId: vehicle.hubId ?? "",
     make: vehicle.make ?? "",
     model: vehicle.model ?? "",
     year: vehicle.year != null ? String(vehicle.year) : "",
@@ -108,9 +104,7 @@ export function vehicleToForm(vehicle: Vehicle): VehicleFormState {
     vin: vehicle.vin ?? "",
     acquiredAt: toDateInput(vehicle.acquiredAt),
     isActive: vehicle.isActive,
-    vehicleCategory: vehicle.vehicleCategory ?? "",
-    vehicleType: vehicle.vehicleType ?? "",
-    batteryType: vehicle.batteryType ?? "",
+    batteryType: asBatteryType(vehicle.batteryType),
     batteryCapacity:
       vehicle.batteryCapacity != null ? String(vehicle.batteryCapacity) : "",
     nominalRange: vehicle.nominalRange != null ? String(vehicle.nominalRange) : "",
@@ -121,15 +115,6 @@ export function vehicleToForm(vehicle: Vehicle): VehicleFormState {
         : vehicle.chargerProvided
           ? "true"
           : "false",
-    noOfTyres: vehicle.noOfTyres != null ? String(vehicle.noOfTyres) : "",
-    tyres: vehicle.tyres?.length
-      ? vehicle.tyres.map((tyre) => ({
-          position: tyre.position ?? "",
-          size: tyre.size ?? "",
-          serialNumber: tyre.serialNumber ?? "",
-          brand: tyre.brand ?? "",
-        }))
-      : [],
     batteryNumber: vehicle.batteryNumber ?? "",
     batteryModelNumber: vehicle.batteryModelNumber ?? "",
     batteryBrand: vehicle.batteryBrand ?? "",
@@ -161,22 +146,14 @@ export function vehicleToForm(vehicle: Vehicle): VehicleFormState {
 }
 
 export function vehicleFormToPayload(form: VehicleFormState): VehiclePayload {
-  const tyres = form.tyres
-    .map((tyre) => ({
-      position: emptyToNull(String(tyre.position ?? "")),
-      size: emptyToNull(String(tyre.size ?? "")),
-      serialNumber: emptyToNull(String(tyre.serialNumber ?? "")),
-      brand: emptyToNull(String(tyre.brand ?? "")),
-    }))
-    .filter((tyre) =>
-      Object.values(tyre).some((value) => value !== null),
-    );
+  if (!isBatteryType(form.batteryType)) {
+    throw new Error("batteryType is required");
+  }
 
   return {
     registrationNumber: form.registrationNumber
       .replace(/[\s-]/g, "")
       .toUpperCase(),
-    hubId: form.hubId || null,
     make: emptyToNull(form.make),
     model: emptyToNull(form.model),
     year: emptyToNumber(form.year),
@@ -184,9 +161,7 @@ export function vehicleFormToPayload(form: VehicleFormState): VehiclePayload {
     vin: emptyToNull(form.vin),
     acquiredAt: emptyToDate(form.acquiredAt),
     isActive: form.isActive,
-    vehicleCategory: emptyToNull(form.vehicleCategory),
-    vehicleType: emptyToNull(form.vehicleType),
-    batteryType: emptyToNull(form.batteryType),
+    batteryType: form.batteryType,
     batteryCapacity: emptyToNumber(form.batteryCapacity),
     nominalRange: emptyToNumber(form.nominalRange),
     chargingOptions: emptyToNull(form.chargingOptions),
@@ -194,8 +169,6 @@ export function vehicleFormToPayload(form: VehicleFormState): VehiclePayload {
       form.chargerProvided === ""
         ? null
         : form.chargerProvided === "true",
-    noOfTyres: emptyToNumber(form.noOfTyres),
-    tyres: tyres.length ? tyres : null,
     batteryNumber: emptyToNull(form.batteryNumber),
     batteryModelNumber: emptyToNull(form.batteryModelNumber),
     batteryBrand: emptyToNull(form.batteryBrand),

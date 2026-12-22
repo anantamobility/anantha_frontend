@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { RateCard } from "@/features/shared/entities";
+import type { BatteryType, RateCard } from "@/features/shared/entities";
 import {
   ConfirmDialog,
   DataTable,
@@ -22,6 +22,11 @@ import {
   emptyToNull,
   isValidBusinessCode,
 } from "@/features/shared/utils/formValues";
+import {
+  BATTERY_TYPES,
+  formatBatteryType,
+  isBatteryType,
+} from "@/features/shared/utils/batteryType";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import {
@@ -42,7 +47,7 @@ const EMPTY = {
   dailyRate: "250",
   weeklyRate: "1500",
   monthlyRate: "",
-  vehicleCategory: "",
+  batteryType: "" as "" | BatteryType,
   termsFields: [] as TermField[],
   isActive: true,
 };
@@ -127,7 +132,9 @@ export default function RateCardsPage() {
         dailyRate: String(detail.dailyRate),
         weeklyRate: String(detail.weeklyRate ?? ""),
         monthlyRate: String(detail.monthlyRate ?? ""),
-        vehicleCategory: detail.vehicleCategory ?? "",
+        batteryType: isBatteryType(String(detail.batteryType ?? ""))
+          ? (detail.batteryType as BatteryType)
+          : "",
         termsFields: termsToFields(detail.terms),
         isActive: detail.isActive,
       });
@@ -142,6 +149,11 @@ export default function RateCardsPage() {
       { id: "code", header: "Code", cell: (row) => row.code },
       { id: "name", header: "Name", cell: (row) => row.name },
       { id: "type", header: "Type", cell: (row) => row.rentalType || "—" },
+      {
+        id: "batteryType",
+        header: "Battery",
+        cell: (row) => formatBatteryType(row.batteryType),
+      },
       {
         id: "period",
         header: "Period",
@@ -211,6 +223,11 @@ export default function RateCardsPage() {
       notifyError("Monthly rate is required for MONTHLY collection period");
       return;
     }
+    if (!isBatteryType(form.batteryType)) {
+      notifyError("Battery type must be SINGLE_BATTERY or DOUBLE_BATTERY");
+      return;
+    }
+    const batteryType = form.batteryType;
     let terms: Record<string, unknown> | null = null;
     try {
       terms = fieldsToTerms(form.termsFields);
@@ -230,7 +247,7 @@ export default function RateCardsPage() {
       dailyRate: form.dailyRate.trim(),
       weeklyRate: emptyToNull(form.weeklyRate),
       monthlyRate: emptyToNull(form.monthlyRate),
-      vehicleCategory: emptyToNull(form.vehicleCategory),
+      batteryType,
       terms,
       ...(editing
         ? {}
@@ -375,14 +392,25 @@ export default function RateCardsPage() {
                   <option value="MONTHLY">Monthly</option>
                 </select>
               </Field>
-              <Field label="Vehicle category">
-                <input
+              <Field label="Battery type *">
+                <select
                   className={inputClass}
-                  value={form.vehicleCategory}
+                  value={form.batteryType}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, vehicleCategory: e.target.value }))
+                    setForm((p) => ({
+                      ...p,
+                      batteryType: e.target.value as "" | BatteryType,
+                    }))
                   }
-                />
+                  required
+                >
+                  <option value="">Select battery type</option>
+                  {BATTERY_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {formatBatteryType(type)}
+                    </option>
+                  ))}
+                </select>
               </Field>
             </div>
           </FormSection>

@@ -1,4 +1,4 @@
-import type { Rental } from "@/features/shared/entities";
+import type { Rental, Vehicle } from "@/features/shared/entities";
 
 export function money(value: string | number | null | undefined) {
   if (value == null || value === "") return "—";
@@ -14,4 +14,13 @@ export function money(value: string | number | null | undefined) {
 export function activeVehicleLabel(rental: Rental) {
   const assignment = rental.assignments?.find((row) => row.status === "ACTIVE");
   return assignment?.vehicle?.registrationNumber ?? "—";
+}
+
+/** Backend: assign/deploy only IDLE vehicles whose current base location is this hub. */
+export function idleVehiclesAtHub(vehicles: Vehicle[], hubId: string) {
+  if (!hubId) return [];
+  return vehicles.filter(
+    (vehicle) =>
+      vehicle.status === "IDLE" && vehicle.baseLocationId === hubId,
+  );
 }

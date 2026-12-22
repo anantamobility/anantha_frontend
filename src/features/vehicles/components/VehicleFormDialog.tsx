@@ -1,4 +1,4 @@
-import type { Hub } from "@/features/shared/entities";
+import type { Vehicle } from "@/features/shared/entities";
 import {
   EntityFormDialog,
   Field,
@@ -6,13 +6,17 @@ import {
   FormSection,
   inputClass,
 } from "@/features/shared/components/common";
+import {
+  BATTERY_TYPES,
+  formatBatteryType,
+} from "@/features/shared/utils/batteryType";
 import type { VehicleFormState } from "../vehicleForm";
 
 type VehicleFormDialogProps = {
   open: boolean;
   editing: boolean;
   form: VehicleFormState;
-  hubs: Hub[];
+  vehicle?: Vehicle | null;
   loading: boolean;
   onClose: () => void;
   onSubmit: (event: React.FormEvent) => void;
@@ -26,7 +30,7 @@ export function VehicleFormDialog({
   open,
   editing,
   form,
-  hubs,
+  vehicle,
   loading,
   onClose,
   onSubmit,
@@ -51,21 +55,30 @@ export function VehicleFormDialog({
               style={{ textTransform: "uppercase" }}
             />
           </Field>
+          {editing ? (
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <p>
+                <span className="text-muted-foreground">Assigned hub</span>
+                <br />
+                {vehicle?.assignedHub
+                  ? `${vehicle.assignedHub.name} (${vehicle.assignedHub.hubCode})`
+                  : "Unassigned"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Base location</span>
+                <br />
+                {vehicle?.baseLocation
+                  ? `${vehicle.baseLocation.name} (${vehicle.baseLocation.hubCode})`
+                  : "Unassigned"}
+              </p>
+            </div>
+          ) : (
+            <p className="text-helper">
+              New vehicles start unassigned. Assign them to a hub from the Hubs
+              page.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Hub">
-              <select
-                className={inputClass}
-                value={form.hubId}
-                onChange={(e) => setField("hubId", e.target.value)}
-              >
-                <option value="">Unassigned</option>
-                {hubs.map((hub) => (
-                  <option key={hub.id} value={hub.id}>
-                    {hub.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
             <Field label="VIN">
               <input
                 className={inputClass}
@@ -123,20 +136,6 @@ export function VehicleFormDialog({
 
         <FormSection title="Classification">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Vehicle category">
-              <input
-                className={inputClass}
-                value={form.vehicleCategory}
-                onChange={(e) => setField("vehicleCategory", e.target.value)}
-              />
-            </Field>
-            <Field label="Vehicle type">
-              <input
-                className={inputClass}
-                value={form.vehicleType}
-                onChange={(e) => setField("vehicleType", e.target.value)}
-              />
-            </Field>
             <Field label="Registration type">
               <input
                 className={inputClass}
@@ -158,12 +157,25 @@ export function VehicleFormDialog({
 
         <FormSection title="Battery & charging">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Battery type">
-              <input
+            <Field label="Battery type *">
+              <select
                 className={inputClass}
                 value={form.batteryType}
-                onChange={(e) => setField("batteryType", e.target.value)}
-              />
+                onChange={(e) =>
+                  setField(
+                    "batteryType",
+                    e.target.value as VehicleFormState["batteryType"],
+                  )
+                }
+                required
+              >
+                <option value="">Select battery type</option>
+                {BATTERY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {formatBatteryType(type)}
+                  </option>
+                ))}
+              </select>
             </Field>
             <Field label="Battery capacity">
               <input
@@ -226,63 +238,6 @@ export function VehicleFormDialog({
                 <option value="false">No</option>
               </select>
             </Field>
-          </div>
-        </FormSection>
-
-        <FormSection title="Tyres">
-          <Field label="Number of tyres">
-            <input
-              type="number"
-              className={inputClass}
-              value={form.noOfTyres}
-              onChange={(e) => setField("noOfTyres", e.target.value)}
-            />
-          </Field>
-          <div className="space-y-2">
-            {form.tyres.map((tyre, index) => (
-              <div
-                key={index}
-                className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2"
-              >
-                {(["position", "size", "serialNumber", "brand"] as const).map((key) => (
-                  <Field key={key} label={key}>
-                    <input
-                      className={inputClass}
-                      value={String(tyre[key] ?? "")}
-                      onChange={(e) => {
-                        const next = [...form.tyres];
-                        next[index] = { ...next[index], [key]: e.target.value };
-                        setField("tyres", next);
-                      }}
-                    />
-                  </Field>
-                ))}
-                <button
-                  type="button"
-                  className="col-span-2 text-left text-xs text-destructive"
-                  onClick={() =>
-                    setField(
-                      "tyres",
-                      form.tyres.filter((_, i) => i !== index),
-                    )
-                  }
-                >
-                  Remove tyre
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="btn-ghost px-1 py-0.5 text-xs"
-              onClick={() =>
-                setField("tyres", [
-                  ...form.tyres,
-                  { position: "", size: "", serialNumber: "", brand: "" },
-                ])
-              }
-            >
-              Add tyre
-            </button>
           </div>
         </FormSection>
 

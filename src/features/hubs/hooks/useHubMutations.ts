@@ -1,14 +1,30 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError, notifySuccess } from "@/features/shared/utils/notify";
-import { hubEntityKeys } from "@/features/shared/entities";
-import { createHub, deleteHub, updateHub, type HubPayload } from "../api/hubs.api";
+import { hubEntityKeys, vehicleEntityKeys } from "@/features/shared/entities";
+import {
+  assignHubVehicles,
+  createHub,
+  deleteHub,
+  updateHub,
+  type HubPayload,
+} from "../api/hubs.api";
 import { hubKeys } from "./useHubsQuery";
 
 async function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: hubKeys.all }),
     queryClient.invalidateQueries({ queryKey: hubEntityKeys.all }),
+  ]);
+}
+
+async function invalidateAfterAssign(
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  await Promise.all([
+    invalidate(queryClient),
+    queryClient.invalidateQueries({ queryKey: ["vehicles"] }),
+    queryClient.invalidateQueries({ queryKey: vehicleEntityKeys.all }),
   ]);
 }
 
@@ -43,5 +59,18 @@ export function useHubMutations() {
     onError: (error) => notifyError(getErrorMessage(error, "Failed to delete hub")),
   });
 
-  return { createMutation, updateMutation, deleteMutation };
+  const assignMutation = useMutation({
+    mutationFn: ({ hubId, vehicleIds }: { hubId: string; vehicleIds: string[] }) =>
+      assignHubVehicles(hubId, vehicleIds),
+    onSuccess: async (result) => {
+      await invalidateAfterAssign(queryClient);
+      notifySuccess(
+        `${result.assignedCount} vehicle${result.assignedCount === 1 ? "" : "s"} assigned`,
+      );
+    },
+    onError: (error) =>
+      notifyError(getErrorMessage(error, "Failed to assign vehicles")),
+  });
+
+  return { createMutation, updateMutation, deleteMutation, assignMutation };
 }

@@ -18,6 +18,7 @@ export const APP_NAV: NavEntry[] = [
     type: "group",
     label: "Operations",
     children: [
+      { label: "Dashboard", path: "/dashboard", resource: "dashboard" },
       { label: "Rentals", path: "/rentals", resource: "rental" },
       { label: "Ledger", path: "/ledger", resource: "ledgerEntry" },
       { label: "Reports", path: "/reports", resource: "report" },

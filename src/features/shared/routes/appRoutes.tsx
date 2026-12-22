@@ -23,6 +23,7 @@ const StaffPage = lazy(() => import("@/features/staff/staff.page"));
 const RentalsPage = lazy(() => import("@/features/rentals/rentals.page"));
 const LedgerPage = lazy(() => import("@/features/ledger/ledger.page"));
 const ReportsPage = lazy(() => import("@/features/reports/reports.page"));
+const DashboardPage = lazy(() => import("@/features/dashboard/dashboard.page"));
 const RolesPage = lazy(() => import("@/features/pbac/roles.page"));
 const AuditLogsPage = lazy(() => import("@/features/audit-logs/auditLogs.page"));
 
@@ -41,7 +42,15 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/hubs" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="/dashboard"
+            element={
+              <LazyPage>
+                <DashboardPage />
+              </LazyPage>
+            }
+          />
           <Route
             path="/hubs"
             element={
@@ -141,7 +150,7 @@ export default function AppRoutes() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/hubs" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }

@@ -38,9 +38,14 @@ function toneForStatus(status: string): string {
     return "amber";
   }
   if (
-    ["FAILED", "CANCELLED", "TERMINATED", "OUT_OF_SERVICE", "REVERSED"].includes(
-      value,
-    )
+    [
+      "FAILED",
+      "CANCELLED",
+      "TERMINATED",
+      "OUT_OF_SERVICE",
+      "DAMAGED",
+      "REVERSED",
+    ].includes(value)
   ) {
     return "red";
   }

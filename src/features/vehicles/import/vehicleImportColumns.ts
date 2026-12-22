@@ -14,12 +14,6 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
     required: true,
     example: "TS09AB1234",
   },
-  {
-    field: "hubCode",
-    header: "Hub Code",
-    required: true,
-    example: "TS-HYD-001",
-  },
   { field: "make", header: "Make", example: "Ather" },
   { field: "model", header: "Model", example: "450X" },
   { field: "year", header: "Year", example: "2024", coerce: "number" },
@@ -27,9 +21,12 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
   { field: "vin", header: "VIN", example: "MA1TA2ABCD1234567" },
   { field: "acquiredAt", header: "Acquired At", example: "2024-01-15" },
   { field: "isActive", header: "Is Active", example: "true", coerce: "boolean" },
-  { field: "vehicleCategory", header: "Vehicle Category", example: "SCOOTER" },
-  { field: "vehicleType", header: "Vehicle Type", example: "EV" },
-  { field: "batteryType", header: "Battery Type", example: "Lithium" },
+  {
+    field: "batteryType",
+    header: "Battery Type",
+    required: true,
+    example: "SINGLE_BATTERY",
+  },
   {
     field: "batteryCapacity",
     header: "Battery Capacity",
@@ -49,7 +46,6 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
     example: "true",
     coerce: "boolean",
   },
-  { field: "noOfTyres", header: "Number of Tyres", example: "2", coerce: "number" },
   { field: "batteryNumber", header: "Battery Number", example: "BN001" },
   {
     field: "batteryModelNumber",

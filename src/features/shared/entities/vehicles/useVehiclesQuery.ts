@@ -1,17 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/shared/context/authContext";
-import { fetchVehicles } from "./vehicles.api";
+import { fetchVehicles, type VehicleLookupParams } from "./vehicles.api";
 
 export const vehicleEntityKeys = {
   all: ["entities", "vehicles"] as const,
-  list: (search?: string) => [...vehicleEntityKeys.all, "list", search ?? ""] as const,
+  list: (params: VehicleLookupParams = {}) =>
+    [...vehicleEntityKeys.all, "list", params] as const,
 };
 
-export function useVehiclesQuery(search?: string, enabled = true) {
+export function useVehiclesQuery(
+  searchOrParams?: string | VehicleLookupParams,
+  enabled = true,
+) {
   const { accessToken } = useAuth();
+  const params: VehicleLookupParams =
+    typeof searchOrParams === "string"
+      ? { search: searchOrParams }
+      : (searchOrParams ?? {});
   return useQuery({
-    queryKey: vehicleEntityKeys.list(search),
-    queryFn: () => fetchVehicles({ page: 1, limit: 100, search: search || undefined }),
+    queryKey: vehicleEntityKeys.list(params),
+    queryFn: () =>
+      fetchVehicles({
+        page: 1,
+        limit: 100,
+        ...params,
+        search: params.search || undefined,
+      }),
     enabled: !!accessToken && enabled,
     staleTime: 60_000,
   });

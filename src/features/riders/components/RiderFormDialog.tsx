@@ -9,6 +9,7 @@ import {
 } from "@/features/shared/components/common";
 import { AccountAdminSection } from "@/features/shared/users/AccountAdminSection";
 import type { AddressForm } from "@/features/shared/utils/formValues";
+import { formatMoney } from "@/features/shared/utils/money";
 import type { RiderFormState } from "../constants";
 
 type HubListQuery = Pick<UseQueryResult<{ hubs: { id: string; name: string }[] }>, "data">;
@@ -293,18 +294,11 @@ export function RiderFormDialog({
             </select>
           </Field>
           <Field label="Security deposit amount">
-            <input
-              className={inputClass}
-              value={form.securityDepositAmount}
-              onChange={(e) =>
-                onFormChange((p) => ({
-                  ...p,
-                  securityDepositAmount: e.target.value,
-                }))
-              }
-              placeholder="e.g. 3000.00"
-              inputMode="decimal"
-            />
+            <p className="text-sm">
+              {editing
+                ? formatMoney(editing.securityDepositAmount)
+                : "Set by the server"}
+            </p>
           </Field>
         </FormSection>
 

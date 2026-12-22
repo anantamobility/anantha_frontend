@@ -35,7 +35,6 @@ export type RiderCreatePayload = {
   dateOfLastWorkingDay?: string | null;
   bankName?: string | null;
   branch?: string | null;
-  securityDepositAmount?: string | null;
   rentalType: "B2C" | "B2B";
   b2cMode?: "AML_RIDER" | "INDIVIDUAL_RIDER" | null;
   b2bRiderMgmt?: "CLIENT_MANAGED" | "AML_MANAGED" | null;

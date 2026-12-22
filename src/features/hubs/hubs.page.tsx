@@ -30,6 +30,7 @@ import {
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import { getHub } from "./api/hubs.api";
+import { HubAssignVehiclesDialog } from "./components/HubAssignVehiclesDialog";
 import { useHubsListQuery } from "./hooks/useHubsQuery";
 import { useHubMutations } from "./hooks/useHubMutations";
 
@@ -51,9 +52,11 @@ export default function HubsPage() {
   const [editing, setEditing] = useState<Hub | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [assignHub, setAssignHub] = useState<Hub | null>(null);
 
   const listQuery = useHubsListQuery(page, 20, search);
-  const { createMutation, updateMutation, deleteMutation } = useHubMutations();
+  const { createMutation, updateMutation, deleteMutation, assignMutation } =
+    useHubMutations();
 
   const hubs = listQuery.data?.hubs ?? [];
   const pagination = listQuery.data?.pagination;
@@ -105,10 +108,17 @@ export default function HubsPage() {
         cell: (row) =>
           canManageMasterData ? (
             <div
-              className="flex gap-2"
+              className="flex flex-wrap gap-2"
               onClick={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
             >
+              <button
+                type="button"
+                className="btn-ghost px-1 py-0.5 text-xs"
+                onClick={() => setAssignHub(row)}
+              >
+                Assign vehicles
+              </button>
               <button
                 type="button"
                 className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
@@ -161,7 +171,7 @@ export default function HubsPage() {
     <div>
       <PageHeader
         title="Hubs"
-        description="Operating locations for fleet and staff."
+        description="Operating locations for fleet and staff. Assign unassigned vehicles from a hub."
         actions={
           canManageMasterData ? (
             <button
@@ -355,6 +365,20 @@ export default function HubsPage() {
           </div>
         </form>
       </EntityFormDialog>
+
+      <HubAssignVehiclesDialog
+        hub={assignHub}
+        loading={assignMutation.isPending}
+        onClose={() => setAssignHub(null)}
+        onAssign={async (vehicleIds) => {
+          if (!assignHub) return;
+          await assignMutation.mutateAsync({
+            hubId: assignHub.id,
+            vehicleIds,
+          });
+          setAssignHub(null);
+        }}
+      />
 
       <ConfirmDialog
         open={!!deleteId}

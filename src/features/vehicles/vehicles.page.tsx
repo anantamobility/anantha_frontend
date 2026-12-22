@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Vehicle } from "@/features/shared/entities";
 import { useHubsQuery } from "@/features/shared/entities";
 import { ConfirmDialog } from "@/features/shared/components/common";
@@ -6,12 +6,13 @@ import { useRbac } from "@/features/shared/hooks/useRbac";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import { isValidVehicleRegistration } from "@/features/shared/utils/formValues";
+import { isBatteryType } from "@/features/shared/utils/batteryType";
 import { getVehicle, type VehicleStatusPayload } from "./api/vehicles.api";
 import { VehicleFormDialog } from "./components/VehicleFormDialog";
 import { VehicleImportDialog } from "./components/VehicleImportDialog";
 import { VehicleStatusDialog } from "./components/VehicleStatusDialog";
 import { VehiclesTableSection } from "./components/VehiclesTableSection";
-import { INITIAL_VEHICLE_STATUS_FORM } from "./constants";
+import { INITIAL_VEHICLE_STATUS_FORM, VEHICLE_STATUSES } from "./constants";
 import {
   EMPTY_VEHICLE_FORM,
   vehicleFormToPayload,
@@ -21,10 +22,19 @@ import {
 import { useVehiclesListQuery } from "./hooks/useVehiclesQuery";
 import { useVehicleMutations } from "./hooks/useVehicleMutations";
 
+function asVehicleStatus(status: string): VehicleStatusPayload["status"] {
+  return VEHICLE_STATUSES.includes(status as VehicleStatusPayload["status"])
+    ? (status as VehicleStatusPayload["status"])
+    : "IDLE";
+}
+
 export default function VehiclesPage() {
   const { canManageMasterData } = useRbac();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [assignedHubId, setAssignedHubId] = useState("");
+  const [unassignedOnly, setUnassignedOnly] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<Vehicle | null>(null);
@@ -33,19 +43,17 @@ export default function VehiclesPage() {
   const [statusTarget, setStatusTarget] = useState<Vehicle | null>(null);
   const [statusForm, setStatusForm] = useState(INITIAL_VEHICLE_STATUS_FORM);
 
-  const listQuery = useVehiclesListQuery(page, 20, search);
+  const listQuery = useVehiclesListQuery(page, 20, search, {
+    status,
+    assignedHubId,
+    unassigned: unassignedOnly,
+  });
   const hubsQuery = useHubsQuery();
   const { createMutation, updateMutation, deleteMutation, statusMutation } =
     useVehicleMutations();
   const vehicles = listQuery.data?.vehicles ?? [];
   const pagination = listQuery.data?.pagination;
   const hubs = hubsQuery.data?.hubs ?? [];
-
-  // Why: form can open without remounting the page; refresh hubs so DB/UI creates appear (TanStack refetch).
-  useEffect(() => {
-    if (!formOpen) return;
-    void hubsQuery.refetch();
-  }, [formOpen, hubsQuery.refetch]);
 
   const setField = <K extends keyof VehicleFormState>(
     key: K,
@@ -58,6 +66,10 @@ export default function VehiclesPage() {
       notifyError(
         "Registration must be a valid Indian plate (e.g. KA01AB1234)",
       );
+      return;
+    }
+    if (!isBatteryType(form.batteryType)) {
+      notifyError("Battery type must be SINGLE_BATTERY or DOUBLE_BATTERY");
       return;
     }
     const payload = vehicleFormToPayload(form);
@@ -77,11 +89,28 @@ export default function VehiclesPage() {
         canManageMasterData={canManageMasterData}
         isLoading={listQuery.isLoading}
         vehicles={vehicles}
+        hubs={hubs}
         pagination={pagination}
         page={page}
         search={search}
+        status={status}
+        assignedHubId={assignedHubId}
+        unassignedOnly={unassignedOnly}
         onSearchChange={(value) => {
           setSearch(value);
+          setPage(1);
+        }}
+        onStatusChange={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+        onAssignedHubChange={(value) => {
+          setAssignedHubId(value);
+          setPage(1);
+        }}
+        onUnassignedOnlyChange={(value) => {
+          setUnassignedOnly(value);
+          if (value) setAssignedHubId("");
           setPage(1);
         }}
         onPageChange={setPage}
@@ -104,7 +133,7 @@ export default function VehiclesPage() {
         onStatus={(row) => {
           setStatusTarget(row);
           setStatusForm({
-            status: row.status as VehicleStatusPayload["status"],
+            status: asVehicleStatus(row.status),
             reason: "",
           });
         }}
@@ -115,7 +144,7 @@ export default function VehiclesPage() {
         open={formOpen}
         editing={!!editing}
         form={form}
-        hubs={hubs}
+        vehicle={editing}
         loading={createMutation.isPending || updateMutation.isPending}
         onClose={() => setFormOpen(false)}
         onSubmit={onSubmit}

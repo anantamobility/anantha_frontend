@@ -27,7 +27,7 @@ import {
 } from "../constants";
 import { useRentalDetailQueries } from "../hooks/useRentalDetailQueries";
 import type { useRentalMutations } from "../hooks/useRentalMutations";
-import { activeVehicleLabel, money } from "../utils";
+import { activeVehicleLabel, idleVehiclesAtHub, money } from "../utils";
 
 type RentalDetailQueries = ReturnType<typeof useRentalDetailQueries>;
 type RentalMutations = ReturnType<typeof useRentalMutations>;
@@ -107,14 +107,15 @@ export function RentalDetailDialog({
   const deployLookupsNeeded =
     !!detailId || deployOutOpen || deployInOpen;
   const hubsQuery = useHubsQuery(undefined, deployLookupsNeeded);
-  const vehiclesQuery = useVehiclesQuery(undefined, deployLookupsNeeded);
+  const vehiclesQuery = useVehiclesQuery({ status: "IDLE" }, deployLookupsNeeded);
 
   const detail = detailQuery.data;
   const activeAssignment = detail?.assignments?.find(
     (row) => row.status === "ACTIVE",
   );
-  const idleVehicles = (vehiclesQuery.data?.vehicles ?? []).filter(
-    (vehicle) => vehicle.status === "IDLE" || !vehicle.status,
+  const idleVehicles = idleVehiclesAtHub(
+    vehiclesQuery.data?.vehicles ?? [],
+    deployOutForm.outHubId,
   );
   const hubOptions = (() => {
     const hubs = hubsQuery.data?.hubs ?? [];
@@ -701,7 +702,19 @@ export function RentalDetailDialog({
                       Required:{" "}
                       {money(depositQuery.data.deposit.amountRequired)}
                     </p>
+                    <p>
+                      Non-refundable:{" "}
+                      {money(depositQuery.data.deposit.nonRefundableAmount)}
+                    </p>
+                    <p>
+                      Refundable:{" "}
+                      {money(depositQuery.data.deposit.refundableAmount)}
+                    </p>
                     <p>Balance: {money(depositQuery.data.balance)}</p>
+                    <p>
+                      Refundable balance:{" "}
+                      {money(depositQuery.data.refundableBalance)}
+                    </p>
                     <p>
                       Credits / Debits:{" "}
                       {money(depositQuery.data.totalCredits)} /{" "}
@@ -831,35 +844,44 @@ export function RentalDetailDialog({
                           </Field>
                         </div>
                         {depositForm.mode === "refund" ? (
-                          <div className="grid grid-cols-2 gap-3">
-                            <Field label="Deduction amount (optional)">
-                              <input
-                                className={inputClass}
-                                value={depositForm.deductionAmount}
-                                onChange={(e) =>
-                                  setDepositForm((prev) => ({
-                                    ...prev,
-                                    deductionAmount: e.target.value,
-                                  }))
-                                }
-                              />
-                            </Field>
-                            <Field label="Deduction reason">
-                              <input
-                                className={inputClass}
-                                value={depositForm.deductionReason}
-                                onChange={(e) =>
-                                  setDepositForm((prev) => ({
-                                    ...prev,
-                                    deductionReason: e.target.value,
-                                  }))
-                                }
-                                required={
-                                  depositForm.deductionAmount.trim().length > 0
-                                }
-                              />
-                            </Field>
-                          </div>
+                          <>
+                            <p className="text-xs text-muted-foreground">
+                              Refunds and deductions can only use the refundable
+                              balance (
+                              {money(depositQuery.data.refundableBalance)}
+                              ). The non-refundable amount stays held.
+                            </p>
+                            <div className="grid grid-cols-2 gap-3">
+                              <Field label="Deduction amount (optional)">
+                                <input
+                                  className={inputClass}
+                                  value={depositForm.deductionAmount}
+                                  onChange={(e) =>
+                                    setDepositForm((prev) => ({
+                                      ...prev,
+                                      deductionAmount: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </Field>
+                              <Field label="Deduction reason">
+                                <input
+                                  className={inputClass}
+                                  value={depositForm.deductionReason}
+                                  onChange={(e) =>
+                                    setDepositForm((prev) => ({
+                                      ...prev,
+                                      deductionReason: e.target.value,
+                                    }))
+                                  }
+                                  required={
+                                    depositForm.deductionAmount.trim().length >
+                                    0
+                                  }
+                                />
+                              </Field>
+                            </div>
+                          </>
                         ) : null}
                         <div className="flex justify-end">
                           <button
@@ -971,9 +993,18 @@ export function RentalDetailDialog({
                   vehicleId: e.target.value,
                 }))
               }
+              disabled={!deployOutForm.outHubId || vehiclesQuery.isLoading}
               required
             >
-              <option value="">Select vehicle</option>
+              <option value="">
+                {!deployOutForm.outHubId
+                  ? "Select a hub first"
+                  : vehiclesQuery.isLoading
+                    ? "Loading vehicles…"
+                    : idleVehicles.length
+                      ? "Select vehicle"
+                      : "No idle vehicles at this hub"}
+              </option>
               {idleVehicles.map((vehicle) => (
                 <option key={vehicle.id} value={vehicle.id}>
                   {vehicle.registrationNumber}
@@ -989,6 +1020,7 @@ export function RentalDetailDialog({
                 setDeployOutForm((prev) => ({
                   ...prev,
                   outHubId: e.target.value,
+                  vehicleId: "",
                 }))
               }
               required
