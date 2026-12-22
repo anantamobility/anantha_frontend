@@ -15,6 +15,7 @@ import {
   FormActions,
   inputClass,
 } from "@/features/shared/components/common";
+import { ErrorBoundary } from "@/features/shared/layouts/errorBoundary";
 import {
   PageChromeActionsSlot,
   PageChromeProvider,
@@ -269,7 +270,9 @@ function AppLayoutInner() {
 
         {/* Page content scrolls independently of the sidebar */}
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 

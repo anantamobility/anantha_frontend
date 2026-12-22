@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { AuthProvider } from "@/features/shared/context/authContext";
+import { ErrorBoundary } from "@/features/shared/layouts/errorBoundary";
 import AppRoutes from "@/features/shared/routes/appRoutes";
 
 const queryClient = new QueryClient({
@@ -21,7 +22,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <AppRoutes />
+          <ErrorBoundary>
+            <AppRoutes />
+          </ErrorBoundary>
           <ToastContainer position="top-right" autoClose={3200} theme="colored" />
         </BrowserRouter>
       </AuthProvider>
