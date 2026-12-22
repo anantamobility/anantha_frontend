@@ -27,7 +27,12 @@ import {
 } from "../constants";
 import { useRentalDetailQueries } from "../hooks/useRentalDetailQueries";
 import type { useRentalMutations } from "../hooks/useRentalMutations";
-import { activeVehicleLabel, idleVehiclesAtHub, money } from "../utils";
+import {
+  activeVehicleLabel,
+  formatDuePeriodLabel,
+  idleVehiclesAtHub,
+  money,
+} from "../utils";
 
 type RentalDetailQueries = ReturnType<typeof useRentalDetailQueries>;
 type RentalMutations = ReturnType<typeof useRentalMutations>;
@@ -419,8 +424,10 @@ export function RentalDetailDialog({
                                 className="border-b border-border/60 align-top"
                               >
                                 <td className="py-2 pr-2 whitespace-nowrap">
-                                  {periodKey.slice(0, 10)} →{" "}
-                                  {String(period.periodEnd).slice(0, 10)}
+                                  {formatDuePeriodLabel(
+                                    periodKey,
+                                    String(period.periodEnd),
+                                  )}
                                 </td>
                                 <td className="py-2 pr-2 tabular-nums">
                                   {money(period.grossAmount)}
