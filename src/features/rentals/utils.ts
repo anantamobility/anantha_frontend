@@ -1,4 +1,5 @@
-import type { Rental, Vehicle } from "@/features/shared/entities";
+import type { DepositStatus, Rental, Vehicle } from "@/features/shared/entities";
+import { formatMoney } from "@/features/shared/utils/money";
 
 export function money(value: string | number | null | undefined) {
   if (value == null || value === "") return "—";
@@ -27,6 +28,93 @@ export function depositRemaining(
   balance: string | number | null | undefined,
 ) {
   return Math.max(0, moneyNumber(amountRequired) - moneyNumber(balance));
+}
+
+export function isDepositStatus(value: string): value is DepositStatus {
+  switch (value) {
+    case "PENDING":
+    case "PARTIALLY_RECEIVED":
+    case "RECEIVED":
+    case "PARTIALLY_REFUNDED":
+    case "REFUNDED":
+      return true;
+    default:
+      return false;
+  }
+}
+
+export function depositStatusHelp(
+  status: string | undefined,
+  view: {
+    balance: string | number;
+    refundable: string | number;
+    nonRefundable: string | number;
+    deposit: {
+      amountRequired?: string | number;
+      nonRefundableAmount?: string | number;
+      refundableAmount?: string | number;
+    };
+  },
+) {
+  const required = formatMoney(view.deposit.amountRequired);
+  const keptTarget = formatMoney(view.deposit.nonRefundableAmount);
+  const refundableTarget = formatMoney(view.deposit.refundableAmount);
+  const held = formatMoney(view.balance);
+  const canRefund = formatMoney(view.refundable);
+  const keptNow = formatMoney(view.nonRefundable);
+  const stillToCollect = formatMoney(
+    depositRemaining(view.deposit.amountRequired, view.balance),
+  );
+  const value = status ?? "";
+
+  if (!isDepositStatus(value)) {
+    return `This rider’s security deposit is ${required}. ${keptTarget} is kept by the company. ${refundableTarget} can be refunded later.`;
+  }
+
+  switch (value) {
+    case "PENDING":
+      return `Nothing has been collected yet. Collect ${required}: ${keptTarget} is kept by the company, and ${refundableTarget} can be refunded later.`;
+    case "PARTIALLY_RECEIVED":
+      return `Only ${held} of ${required} is held. Collect ${stillToCollect} more. The first ${keptTarget} collected is kept; only money above that becomes refundable.`;
+    case "RECEIVED":
+      return `The full ${required} is held. ${keptNow} is kept by the company. ${canRefund} can be refunded.`;
+    case "PARTIALLY_REFUNDED":
+      return `Some refundable money has already gone back. ${canRefund} can still be refunded. ${keptNow} stays kept by the company.`;
+    case "REFUNDED":
+      return `The refundable part is fully returned. ${keptNow} stays kept by the company. Nothing more can be refunded from this deposit.`;
+    default: {
+      const exhaustive: never = value;
+      return exhaustive;
+    }
+  }
+}
+
+export function depositLedgerTypeLabel(type: string) {
+  switch (type) {
+    case "RECEIPT":
+      return "Received";
+    case "REFUND":
+      return "Refunded to rider";
+    case "DEDUCTION":
+      return "Deducted from refundable";
+    case "FORFEIT":
+      return "Forfeited";
+    case "REVERSAL":
+      return "Reversed";
+    default:
+      return type;
+  }
+}
+
+export function depositLedgerDirectionLabel(direction: string) {
+  switch (direction) {
+    case "CREDIT":
+      return "Money in";
+    case "DEBIT":
+      return "Money out";
+    default:
+      return direction;
+  }
 }
 
 /** Backend: assign/deploy only IDLE vehicles whose current base location is this hub. */

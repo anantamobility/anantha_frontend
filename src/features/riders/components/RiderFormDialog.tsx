@@ -293,7 +293,10 @@ export function RiderFormDialog({
               ))}
             </select>
           </Field>
-          <Field label="Security deposit amount">
+          <Field
+            label="Security deposit amount"
+            hint="The server splits this total into a kept amount and a refundable amount. Staff collect it when creating or managing the rental."
+          >
             <p className="text-sm">
               {editing
                 ? formatMoney(editing.securityDepositAmount)

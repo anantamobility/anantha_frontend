@@ -184,8 +184,7 @@ export default function RentalsPage() {
         hubsLoading={hubsQuery.isLoading}
         ridersLoading={ridersQuery.isLoading}
         rateCardsLoading={rateCardsQuery.isLoading}
-        depositRequired={riderDepositQuery.data?.deposit.amountRequired ?? null}
-        depositBalance={riderDepositQuery.data?.balance ?? null}
+        depositView={riderDepositQuery.data ?? null}
         depositRemainingAmount={remaining}
         depositLoading={Boolean(form.riderId) && riderDepositQuery.isLoading}
         depositError={Boolean(form.riderId) && riderDepositQuery.isError}

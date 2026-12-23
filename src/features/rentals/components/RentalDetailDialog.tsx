@@ -15,6 +15,7 @@ import {
 } from "@/features/shared/components/common";
 import { RentalPayStatementsSection } from "@/features/pay-statements/components/RentalPayStatementsSection";
 import { emptyToNull } from "@/features/shared/utils/formValues";
+import { formatMoney } from "@/features/shared/utils/money";
 import {
   INITIAL_COLLECTION_FORM,
   INITIAL_DEPLOY_IN_FORM,
@@ -29,10 +30,15 @@ import { useRentalDetailQueries } from "../hooks/useRentalDetailQueries";
 import type { useRentalMutations } from "../hooks/useRentalMutations";
 import {
   activeVehicleLabel,
+  depositLedgerDirectionLabel,
+  depositLedgerTypeLabel,
+  depositRemaining,
   formatDuePeriodLabel,
   idleVehiclesAtHub,
   money,
+  moneyNumber,
 } from "../utils";
+import { SecurityDepositSummary } from "./SecurityDepositSummary";
 
 type RentalDetailQueries = ReturnType<typeof useRentalDetailQueries>;
 type RentalMutations = ReturnType<typeof useRentalMutations>;
@@ -190,6 +196,29 @@ export function RentalDetailDialog({
     canWrite && detail?.status === "ACTIVE" && Boolean(detail.riderId);
   const showDepositPayer =
     detail?.rentalType === "B2B" && Boolean(detail.clientId);
+  const depositView = depositQuery.data;
+  const depositStillToCollect = depositView
+    ? depositRemaining(depositView.deposit.amountRequired, depositView.balance)
+    : 0;
+  const depositCanRefund = moneyNumber(depositView?.refundable);
+
+  useEffect(() => {
+    if (!detailId || !depositView) {
+      setDepositForm(INITIAL_DEPOSIT_FORM);
+      return;
+    }
+    setDepositForm((prev) => {
+      if (prev.amount !== "") return prev;
+      const nextAmount =
+        prev.mode === "receive"
+          ? depositStillToCollect
+          : depositCanRefund;
+      return {
+        ...prev,
+        amount: nextAmount > 0 ? nextAmount.toFixed(2) : "",
+      };
+    });
+  }, [detailId, depositCanRefund, depositStillToCollect, depositView]);
 
   return (
     <>
@@ -698,38 +727,14 @@ export function RentalDetailDialog({
                 <LoadingSkeleton />
               ) : depositQuery.data ? (
                 <div className="space-y-3 text-sm">
-                  <div className="grid grid-cols-2 gap-2">
-                    <p>
-                      Status:{" "}
-                      <StatusBadge
-                        status={depositQuery.data.deposit.status || "UNKNOWN"}
-                      />
-                    </p>
-                    <p>
-                      Required:{" "}
-                      {money(depositQuery.data.deposit.amountRequired)}
-                    </p>
-                    <p>
-                      Non-refundable:{" "}
-                      {money(depositQuery.data.deposit.nonRefundableAmount)}
-                    </p>
-                    <p>
-                      Refundable:{" "}
-                      {money(depositQuery.data.deposit.refundableAmount)}
-                    </p>
-                    <p>Balance: {money(depositQuery.data.balance)}</p>
-                    <p>
-                      Refundable balance:{" "}
-                      {money(depositQuery.data.refundableBalance)}
-                    </p>
-                    <p>
-                      Credits / Debits:{" "}
-                      {money(depositQuery.data.totalCredits)} /{" "}
-                      {money(depositQuery.data.totalDebits)}
-                    </p>
-                  </div>
+                  <SecurityDepositSummary view={depositQuery.data} />
                   {canManageDeposit ? (
                     <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        Receive adds money up to the required total. Refund and
+                        deduction can use only the amount that can be refunded
+                        now. The kept amount stays with the company.
+                      </p>
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
@@ -742,12 +747,16 @@ export function RentalDetailDialog({
                             setDepositForm((prev) => ({
                               ...prev,
                               mode: "receive",
+                              amount:
+                                depositStillToCollect > 0
+                                  ? depositStillToCollect.toFixed(2)
+                                  : "",
                               deductionAmount: "",
                               deductionReason: "",
                             }))
                           }
                         >
-                          Receive
+                          Receive more
                         </button>
                         <button
                           type="button"
@@ -760,16 +769,35 @@ export function RentalDetailDialog({
                             setDepositForm((prev) => ({
                               ...prev,
                               mode: "refund",
+                              amount:
+                                depositCanRefund > 0
+                                  ? depositCanRefund.toFixed(2)
+                                  : "",
                             }))
                           }
                         >
-                          Refund
+                          Refund rider
                         </button>
                       </div>
 
                       <form className="space-y-3" onSubmit={submitDeposit}>
                         <div className="grid grid-cols-2 gap-3">
-                          <Field label="Amount">
+                          <Field
+                            label={
+                              depositForm.mode === "receive"
+                                ? "Amount received now"
+                                : "Amount to refund"
+                            }
+                            hint={
+                              depositForm.mode === "receive"
+                                ? depositStillToCollect > 0
+                                  ? `You can receive up to ${formatMoney(depositStillToCollect)}.`
+                                  : "The required deposit is already held."
+                                : depositCanRefund > 0
+                                  ? `You can refund up to ${formatMoney(depositCanRefund)}. Deduction, if any, also comes out of this amount.`
+                                  : "There is no refundable amount left. The kept amount stays held."
+                            }
+                          >
                             <input
                               className={inputClass}
                               value={depositForm.amount}
@@ -852,14 +880,18 @@ export function RentalDetailDialog({
                         </div>
                         {depositForm.mode === "refund" ? (
                           <>
-                            <p className="text-xs text-muted-foreground">
-                              Refunds and deductions can only use the refundable
-                              balance (
-                              {money(depositQuery.data.refundableBalance)}
-                              ). The non-refundable amount stays held.
+                            <p className="text-sm text-muted-foreground">
+                              Refund plus optional deduction cannot exceed{" "}
+                              {formatMoney(depositQuery.data.refundable)}. The
+                              kept amount of{" "}
+                              {formatMoney(depositQuery.data.nonRefundable)}{" "}
+                              stays held.
                             </p>
                             <div className="grid grid-cols-2 gap-3">
-                              <Field label="Deduction amount (optional)">
+                              <Field
+                                label="Deduction amount (optional)"
+                                hint="Use this for damage or dues taken from the refundable amount."
+                              >
                                 <input
                                   className={inputClass}
                                   value={depositForm.deductionAmount}
@@ -896,12 +928,16 @@ export function RentalDetailDialog({
                             className="btn-primary disabled:opacity-60"
                             disabled={
                               receiveDepositMutation.isPending ||
-                              refundDepositMutation.isPending
+                              refundDepositMutation.isPending ||
+                              (depositForm.mode === "receive" &&
+                                depositStillToCollect <= 0) ||
+                              (depositForm.mode === "refund" &&
+                                depositCanRefund <= 0)
                             }
                           >
                             {depositForm.mode === "receive"
                               ? "Receive deposit"
-                              : "Refund deposit"}
+                              : "Refund rider"}
                           </button>
                         </div>
                       </form>
@@ -931,8 +967,11 @@ export function RentalDetailDialog({
                               className="flex justify-between gap-3 border-b border-border/50 pb-2"
                             >
                               <span>
-                                {tx.type} · {tx.direction} · {money(tx.amount)}
+                                {depositLedgerTypeLabel(tx.type)} ·{" "}
+                                {depositLedgerDirectionLabel(tx.direction)} ·{" "}
+                                {money(tx.amount)}
                                 {tx.reference ? ` · ${tx.reference}` : ""}
+                                {tx.reason ? ` · ${tx.reason}` : ""}
                               </span>
                               <span className="text-muted-foreground">
                                 {tx.createdAt?.slice(0, 10) || "—"}

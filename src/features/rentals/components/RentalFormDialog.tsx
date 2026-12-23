@@ -9,8 +9,10 @@ import {
 import type { Client, Hub, RateCard, Rider } from "@/features/shared/entities";
 import { formatMoney } from "@/features/shared/utils/money";
 import { formatBatteryType } from "@/features/shared/utils/batteryType";
+import type { RentalDepositView } from "../api/rentals.api";
 import type { RentalCreateFormState } from "../constants";
 import { moneyNumber } from "../utils";
+import { SecurityDepositSummary } from "./SecurityDepositSummary";
 
 type Props = {
   open: boolean;
@@ -26,8 +28,7 @@ type Props = {
   hubsLoading: boolean;
   ridersLoading: boolean;
   rateCardsLoading: boolean;
-  depositRequired: string | number | null;
-  depositBalance: string | number | null;
+  depositView: RentalDepositView | null;
   depositRemainingAmount: number | null;
   depositLoading: boolean;
   depositError: boolean;
@@ -69,8 +70,7 @@ export function RentalFormDialog({
   hubsLoading,
   ridersLoading,
   rateCardsLoading,
-  depositRequired,
-  depositBalance,
+  depositView,
   depositRemainingAmount,
   depositLoading,
   depositError,
@@ -377,24 +377,28 @@ export function RentalFormDialog({
         <FormSection title="Security deposit">
           {!form.riderId ? (
             <p className="text-sm text-muted-foreground">
-              Select a rider to load the required deposit.
+              Select a rider to see how much deposit is required, how much is
+              already held, and how much to collect now.
             </p>
           ) : depositLoading ? (
             <p className="text-sm text-muted-foreground">Loading deposit…</p>
-          ) : depositError ? (
+          ) : depositError || !depositView ? (
             <p className="text-sm text-muted-foreground">
               Could not load this rider’s deposit. Set the security deposit on
               the rider before creating a rental.
             </p>
           ) : (
             <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-                <p>Required: {formatMoney(depositRequired)}</p>
-                <p>Balance: {formatMoney(depositBalance)}</p>
-                <p>Remaining: {formatMoney(depositRemainingAmount)}</p>
-              </div>
+              <SecurityDepositSummary view={depositView} />
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Amount received now">
+                <Field
+                  label="Amount received now"
+                  hint={
+                    depositRemainingAmount != null && depositRemainingAmount > 0
+                      ? `Collect up to ${formatMoney(depositRemainingAmount)} to complete the deposit. A smaller amount sends this rental for ADMIN approval.`
+                      : "The required deposit is already held. Enter 0 unless you need to record another receipt."
+                  }
+                >
                   <input
                     className={inputClass}
                     value={form.depositAmount}
@@ -408,7 +412,10 @@ export function RentalFormDialog({
                     required
                   />
                 </Field>
-                <Field label="Payment method">
+                <Field
+                  label="Payment method"
+                  hint="Required when an amount is received now."
+                >
                   <select
                     className={inputClass}
                     value={form.depositPaymentMethod}
@@ -464,10 +471,11 @@ export function RentalFormDialog({
               </div>
               {isShortfall ? (
                 <>
-                  <p className="text-xs text-muted-foreground">
-                    Amount is below the remaining deposit. Submitting requests
-                    approval; the rental is created only after another user
-                    approves it.
+                  <p className="text-sm text-muted-foreground">
+                    This amount is less than the{" "}
+                    {formatMoney(depositRemainingAmount)} still to collect.
+                    Submitting asks an ADMIN to approve the shortfall. The
+                    rental is created only after that approval.
                   </p>
                   <Field label="Shortfall reason">
                     <input

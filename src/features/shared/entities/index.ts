@@ -13,6 +13,7 @@ export type {
   RentalDuePeriod,
   Collection,
   Deposit,
+  DepositStatus,
   LedgerEntry,
 } from "./types";
 

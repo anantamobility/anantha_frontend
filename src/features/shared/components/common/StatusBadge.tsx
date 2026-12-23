@@ -18,9 +18,14 @@ function toneForStatus(status: string): string {
     return "green";
   }
   if (
-    ["DEPLOYED", "PENDING", "DRAFT", "ONBOARDING", "PARTIALLY_PAID"].includes(
-      value,
-    )
+    [
+      "DEPLOYED",
+      "PENDING",
+      "DRAFT",
+      "ONBOARDING",
+      "PARTIALLY_PAID",
+      "PARTIALLY_RECEIVED",
+    ].includes(value)
   ) {
     return "blue";
   }
@@ -33,6 +38,7 @@ function toneForStatus(status: string): string {
       "PENDING_APPROVAL",
       "IN_SERVICE",
       "UNDER_REVIEW",
+      "PARTIALLY_REFUNDED",
     ].includes(value)
   ) {
     return "amber";

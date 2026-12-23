@@ -238,13 +238,20 @@ export type Collection = {
   createdAt?: string;
 };
 
+export type DepositStatus =
+  | "PENDING"
+  | "PARTIALLY_RECEIVED"
+  | "RECEIVED"
+  | "PARTIALLY_REFUNDED"
+  | "REFUNDED";
+
 export type Deposit = {
   id: string;
   riderId?: string;
   amountRequired?: string | number;
   nonRefundableAmount?: string | number;
   refundableAmount?: string | number;
-  status?: string;
+  status?: DepositStatus | string;
   dueDate?: string | null;
   notes?: string | null;
 };

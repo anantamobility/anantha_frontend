@@ -571,7 +571,8 @@ export default function PayStatementsPage() {
               <p className="text-xs text-muted-foreground">
                 Generate does not deduct rent automatically. Add a Rent line
                 when this statement should collect rent. Deposit deductions use
-                the statement rental’s deposit.
+                the statement rental’s deposit. Deposit deductions use only the
+                refundable amount.
                 {!generateForm.rentalId
                   ? " Select a rental before adding rent or deposit deductions."
                   : generateDuesQuery.isLoading

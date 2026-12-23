@@ -88,10 +88,57 @@ export type RefundDepositPayload = {
 export type RentalDepositView = {
   deposit: Deposit;
   balance: string | number;
-  refundableBalance: string | number;
+  refundable: string | number;
+  nonRefundable: string | number;
   totalCredits: string | number;
   totalDebits: string | number;
 };
+
+type DepositApiPayload = {
+  deposit: Deposit;
+  balance: string | number;
+  refundable?: string | number;
+  nonRefundable?: string | number;
+  refundableBalance?: string | number;
+  totalCredits: string | number;
+  totalDebits: string | number;
+};
+
+type DepositLedgerApiPayload = {
+  depositId: string;
+  balance: string | number;
+  refundable?: string | number;
+  nonRefundable?: string | number;
+  refundableBalance?: string | number;
+  totalCredits: string | number;
+  totalDebits: string | number;
+  transactions: DepositLedgerTransaction[];
+  pagination: PaginationMeta;
+};
+
+function heldSplit(
+  balance: string | number,
+  refundable: string | number,
+  nonRefundable?: string | number,
+) {
+  if (nonRefundable != null && nonRefundable !== "") return nonRefundable;
+  const held = Number(balance);
+  const canRefund = Number(refundable);
+  if (!Number.isFinite(held) || !Number.isFinite(canRefund)) return 0;
+  return Math.max(0, held - canRefund);
+}
+
+function normalizeDepositView(raw: DepositApiPayload): RentalDepositView {
+  const refundable = raw.refundable ?? raw.refundableBalance ?? 0;
+  return {
+    deposit: raw.deposit,
+    balance: raw.balance,
+    refundable,
+    nonRefundable: heldSplit(raw.balance, refundable, raw.nonRefundable),
+    totalCredits: raw.totalCredits,
+    totalDebits: raw.totalDebits,
+  };
+}
 
 export type RentalDueView = {
   rentalDue: RentalDue | null;
@@ -187,7 +234,7 @@ export async function createCollection(payload: CreateCollectionPayload) {
 
 export async function getRentalDeposit(id: string) {
   const response = await apiClient.get(`/rentals/${id}/deposit`);
-  return unwrapData<RentalDepositView>(response.data);
+  return normalizeDepositView(unwrapData<DepositApiPayload>(response.data));
 }
 
 export async function receiveRentalDeposit(
@@ -212,7 +259,7 @@ export async function refundRentalDeposit(
 
 export async function getRiderDeposit(riderId: string) {
   const response = await apiClient.get(`/riders/${riderId}/deposit`);
-  return unwrapData<RentalDepositView>(response.data);
+  return normalizeDepositView(unwrapData<DepositApiPayload>(response.data));
 }
 
 export async function receiveRiderDeposit(
@@ -256,13 +303,16 @@ export async function getDepositLedger(
   const response = await apiClient.get(`/deposits/${depositId}/ledger`, {
     params,
   });
-  return unwrapData<{
-    depositId: string;
-    balance: string | number;
-    refundableBalance: string | number;
-    totalCredits: string | number;
-    totalDebits: string | number;
-    transactions: DepositLedgerTransaction[];
-    pagination: PaginationMeta;
-  }>(response.data);
+  const raw = unwrapData<DepositLedgerApiPayload>(response.data);
+  const refundable = raw.refundable ?? raw.refundableBalance ?? 0;
+  return {
+    depositId: raw.depositId,
+    balance: raw.balance,
+    refundable,
+    nonRefundable: heldSplit(raw.balance, refundable, raw.nonRefundable),
+    totalCredits: raw.totalCredits,
+    totalDebits: raw.totalDebits,
+    transactions: raw.transactions,
+    pagination: raw.pagination,
+  };
 }

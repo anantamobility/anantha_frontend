@@ -203,7 +203,8 @@ export function PayStatementGenerateDialog({
             <p className="text-xs text-muted-foreground">
               Generate does not deduct rent automatically. Add a Rent line when
               this statement should collect rent. Deposit deductions use this
-              rental’s rider deposit.
+              rental’s rider deposit. Deposit deductions use only the refundable
+              amount.
               {duesQuery.isLoading
                 ? " Loading outstanding due…"
                 : hasOpenDue
