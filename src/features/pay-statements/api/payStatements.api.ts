@@ -53,8 +53,13 @@ export type PayStatement = {
   createdAt?: string;
 };
 
+export type ManualDeductionLineType =
+  | "RENT_DEDUCTION"
+  | "DEPOSIT_DEDUCTION"
+  | "OTHER_DEDUCTION";
+
 export type ManualDeductionPayload = {
-  lineType: "DEPOSIT_DEDUCTION" | "OTHER_DEDUCTION";
+  lineType: ManualDeductionLineType;
   amount: string;
   description: string;
   rentalId?: string | null;

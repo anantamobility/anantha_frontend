@@ -17,6 +17,7 @@ export function useApprovalsListQuery(
   page: number,
   limit: number,
   status: ApprovalStatus | "",
+  enabled = true,
 ) {
   const { accessToken } = useAuth();
   return useQuery({
@@ -27,16 +28,16 @@ export function useApprovalsListQuery(
         limit,
         status: status || undefined,
       }),
-    enabled: !!accessToken,
+    enabled: !!accessToken && enabled,
     placeholderData: (prev) => prev,
   });
 }
 
-export function useApprovalDetailQuery(id: string | null) {
+export function useApprovalDetailQuery(id: string | null, enabled = true) {
   const { accessToken } = useAuth();
   return useQuery({
     queryKey: approvalKeys.detail(id ?? ""),
     queryFn: () => getApproval(id!),
-    enabled: !!accessToken && !!id,
+    enabled: !!accessToken && !!id && enabled,
   });
 }

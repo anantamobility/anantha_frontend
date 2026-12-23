@@ -7,11 +7,14 @@ import {
   inputClass,
 } from "@/features/shared/components/common";
 import { emptyToNull } from "@/features/shared/utils/formValues";
+import { formatMoney } from "@/features/shared/utils/money";
 import { notifyError } from "@/features/shared/utils/notify";
+import { useRentalDuesQuery } from "@/features/rentals/hooks/useRentalsQuery";
+import type { ManualDeductionLineType } from "../api/payStatements.api";
 import { usePayStatementMutations } from "../hooks/usePayStatementMutations";
 
 type ManualDeductionRow = {
-  lineType: "OTHER_DEDUCTION" | "DEPOSIT_DEDUCTION";
+  lineType: ManualDeductionLineType;
   amount: string;
   description: string;
   depositId: string;
@@ -23,6 +26,11 @@ const emptyDeductionRow = (): ManualDeductionRow => ({
   description: "",
   depositId: "",
 });
+
+function outstandingNumber(value: string | number | null | undefined) {
+  const amount = Number(value ?? 0);
+  return Number.isFinite(amount) ? amount : 0;
+}
 
 type PayStatementGenerateDialogProps = {
   open: boolean;
@@ -44,6 +52,11 @@ export function PayStatementGenerateDialog({
   onGenerated,
 }: PayStatementGenerateDialogProps) {
   const { generateMutation } = usePayStatementMutations();
+  const duesQuery = useRentalDuesQuery(open ? rentalId : null);
+  const outstanding = outstandingNumber(
+    duesQuery.data?.rentalDue?.outstandingAmount,
+  );
+  const hasOpenDue = outstanding > 0;
   const [form, setForm] = useState({
     periodStart: "",
     grossCredits: "",
@@ -87,6 +100,13 @@ export function PayStatementGenerateDialog({
             );
             return;
           }
+          const rentWithoutDue = form.manualDeductions.find(
+            (row) => row.lineType === "RENT_DEDUCTION" && !hasOpenDue,
+          );
+          if (rentWithoutDue) {
+            notifyError("No open rental due for a rent deduction");
+            return;
+          }
           const manualDeductions = form.manualDeductions
             .filter(
               (row) =>
@@ -100,6 +120,7 @@ export function PayStatementGenerateDialog({
               ...(row.lineType === "DEPOSIT_DEDUCTION"
                 ? { depositId: row.depositId.trim() }
                 : {}),
+              ...(row.lineType === "RENT_DEDUCTION" ? { rentalId } : {}),
             }));
           try {
             const result = await generateMutation.mutateAsync({
@@ -180,7 +201,14 @@ export function PayStatementGenerateDialog({
         <FormSection title="Manual deductions (optional)">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              Deposit deductions use this rental’s rider deposit.
+              Generate does not deduct rent automatically. Add a Rent line when
+              this statement should collect rent. Deposit deductions use this
+              rental’s rider deposit.
+              {duesQuery.isLoading
+                ? " Loading outstanding due…"
+                : hasOpenDue
+                  ? ` Outstanding due: ${formatMoney(outstanding)}.`
+                  : " No open outstanding due."}
             </p>
             <button
               type="button"
@@ -212,13 +240,16 @@ export function PayStatementGenerateDialog({
                       className={inputClass}
                       value={row.lineType}
                       onChange={(e) => {
-                        const nextType = e.target.value as
-                          | "OTHER_DEDUCTION"
-                          | "DEPOSIT_DEDUCTION";
+                        const nextType = e.target
+                          .value as ManualDeductionLineType;
                         if (nextType === "DEPOSIT_DEDUCTION" && !depositId) {
                           notifyError(
                             "No deposit available for this rider/rental",
                           );
+                          return;
+                        }
+                        if (nextType === "RENT_DEDUCTION" && !hasOpenDue) {
+                          notifyError("No open rental due for a rent deduction");
                           return;
                         }
                         setForm((prev) => ({
@@ -240,6 +271,9 @@ export function PayStatementGenerateDialog({
                       }}
                     >
                       <option value="OTHER_DEDUCTION">Other</option>
+                      <option value="RENT_DEDUCTION" disabled={!hasOpenDue}>
+                        Rent
+                      </option>
                       <option value="DEPOSIT_DEDUCTION" disabled={!depositId}>
                         Deposit
                       </option>

@@ -70,7 +70,7 @@ export function useRentalMutations() {
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: ["approvals"] });
         notifySuccess(
-          "Deposit shortfall sent for approval. The rental is created after approval.",
+          "Deposit shortfall sent for ADMIN review. The rental is created after an ADMIN approves it.",
         );
       },
       onError: (error) =>

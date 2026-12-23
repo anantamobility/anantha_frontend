@@ -31,14 +31,15 @@ function actorLabel(row: ApprovalRequest) {
 
 export default function ApprovalsPage() {
   const { user } = useAuth();
-  const { isAdmin } = useRbac();
+  const { isAdmin, canAccessModule } = useRbac();
+  const canReadQueue = canAccessModule("approval");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<ApprovalStatus | "">("PENDING");
   const [detailId, setDetailId] = useState<string | null>(null);
   const [note, setNote] = useState("");
 
-  const listQuery = useApprovalsListQuery(page, 20, status);
-  const detailQuery = useApprovalDetailQuery(detailId);
+  const listQuery = useApprovalsListQuery(page, 20, status, canReadQueue);
+  const detailQuery = useApprovalDetailQuery(detailId, canReadQueue);
   const { approveMutation, rejectMutation } = useApprovalMutations();
 
   const approvals = listQuery.data?.approvals ?? [];
@@ -91,6 +92,20 @@ export default function ApprovalsPage() {
     setNote("");
   };
 
+  if (!canReadQueue) {
+    return (
+      <div>
+        <PageHeader
+          title="Approvals"
+          description="The approval queue is limited to ADMIN. Supervisors can request a deposit shortfall from rental create; an ADMIN reviews it."
+        />
+        <p className="text-sm text-muted-foreground">
+          You do not have access to the approval queue.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
@@ -111,7 +126,6 @@ export default function ApprovalsPage() {
           <option value="PENDING">Pending</option>
           <option value="APPROVED">Approved</option>
           <option value="REJECTED">Rejected</option>
-          <option value="CANCELLED">Cancelled</option>
         </select>
       </div>
 

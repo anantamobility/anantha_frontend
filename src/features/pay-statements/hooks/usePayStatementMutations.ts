@@ -7,6 +7,7 @@ import {
   type GeneratePayStatementPayload,
   type PayStatementPaymentPayload,
 } from "../api/payStatements.api";
+import { rentalKeys } from "@/features/rentals/hooks/useRentalsQuery";
 import { payStatementKeys } from "./usePayStatementsQuery";
 
 export function usePayStatementMutations() {
@@ -21,12 +22,26 @@ export function usePayStatementMutations() {
     }
   };
 
+  const invalidateRentalMoney = async (rentalId?: string | null) => {
+    if (!rentalId) return;
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: rentalKeys.detail(rentalId) }),
+      queryClient.invalidateQueries({ queryKey: rentalKeys.dues(rentalId) }),
+      queryClient.invalidateQueries({
+        queryKey: rentalKeys.collections(rentalId),
+      }),
+    ]);
+  };
+
   return {
     generateMutation: useMutation({
       mutationFn: (payload: GeneratePayStatementPayload) =>
         generatePayStatement(payload),
-      onSuccess: async (result) => {
+      onSuccess: async (result, variables) => {
         await invalidate(result.payStatement.id);
+        await invalidateRentalMoney(
+          result.payStatement.rentalId ?? variables.rentalId,
+        );
         notifySuccess(
           result.duplicate ? "Existing statement returned" : "Statement generated",
         );

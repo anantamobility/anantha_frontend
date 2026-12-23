@@ -4,6 +4,7 @@ import {
   getRentalDeposit,
   listRentals,
 } from "@/features/rentals/api/rentals.api";
+import { useRentalDuesQuery } from "@/features/rentals/hooks/useRentalsQuery";
 import { useRidersQuery } from "@/features/shared/entities";
 import {
   DataTable,
@@ -23,7 +24,10 @@ import { useRbac } from "@/features/shared/hooks/useRbac";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { emptyToNull } from "@/features/shared/utils/formValues";
 import { notifyError } from "@/features/shared/utils/notify";
-import type { PayStatement } from "./api/payStatements.api";
+import type {
+  ManualDeductionLineType,
+  PayStatement,
+} from "./api/payStatements.api";
 import { usePayStatementMutations } from "./hooks/usePayStatementMutations";
 import {
   usePayStatementDetailQuery,
@@ -31,11 +35,16 @@ import {
 } from "./hooks/usePayStatementsQuery";
 
 type ManualDeductionRow = {
-  lineType: "OTHER_DEDUCTION" | "DEPOSIT_DEDUCTION";
+  lineType: ManualDeductionLineType;
   amount: string;
   description: string;
   depositId: string;
 };
+
+function outstandingNumber(value: string | number | null | undefined) {
+  const amount = Number(value ?? 0);
+  return Number.isFinite(amount) ? amount : 0;
+}
 
 const emptyDeductionRow = (): ManualDeductionRow => ({
   lineType: "OTHER_DEDUCTION",
@@ -133,6 +142,13 @@ export default function PayStatementsPage() {
     queryFn: () => listRentals({ riderId, page: 1, limit: 50 }),
     enabled: riderId.length > 0,
   });
+  const generateDuesQuery = useRentalDuesQuery(
+    generateOpen && generateForm.rentalId ? generateForm.rentalId : null,
+  );
+  const generateOutstanding = outstandingNumber(
+    generateDuesQuery.data?.rentalDue?.outstandingAmount,
+  );
+  const hasOpenDue = generateOutstanding > 0;
 
   const statements = listQuery.data?.payStatements ?? [];
   const pagination = listQuery.data?.pagination;
@@ -384,6 +400,13 @@ export default function PayStatementsPage() {
               );
               return;
             }
+            const rentWithoutDue = generateForm.manualDeductions.find(
+              (row) => row.lineType === "RENT_DEDUCTION" && !hasOpenDue,
+            );
+            if (rentWithoutDue) {
+              notifyError("No open rental due for a rent deduction");
+              return;
+            }
             const manualDeductions = generateForm.manualDeductions
               .filter(
                 (row) =>
@@ -396,6 +419,9 @@ export default function PayStatementsPage() {
                 description: row.description.trim(),
                 ...(row.lineType === "DEPOSIT_DEDUCTION"
                   ? { depositId: row.depositId.trim() }
+                  : {}),
+                ...(row.lineType === "RENT_DEDUCTION"
+                  ? { rentalId: generateForm.rentalId }
                   : {}),
               }));
             try {
@@ -543,10 +569,16 @@ export default function PayStatementsPage() {
           <FormSection title="Manual deductions (optional)">
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                Deposit deductions use the statement rental’s deposit.
+                Generate does not deduct rent automatically. Add a Rent line
+                when this statement should collect rent. Deposit deductions use
+                the statement rental’s deposit.
                 {!generateForm.rentalId
-                  ? " Select a rental before adding deposit deductions."
-                  : ""}
+                  ? " Select a rental before adding rent or deposit deductions."
+                  : generateDuesQuery.isLoading
+                    ? " Loading outstanding due…"
+                    : hasOpenDue
+                      ? ` Outstanding due: ${money(generateOutstanding)}.`
+                      : " No open outstanding due."}
               </p>
               <button
                 type="button"
@@ -578,9 +610,8 @@ export default function PayStatementsPage() {
                         className={inputClass}
                         value={row.lineType}
                         onChange={(e) => {
-                          const nextType = e.target.value as
-                            | "OTHER_DEDUCTION"
-                            | "DEPOSIT_DEDUCTION";
+                          const nextType = e.target
+                            .value as ManualDeductionLineType;
                           if (
                             nextType === "DEPOSIT_DEDUCTION" &&
                             !generateForm.rentalId
@@ -588,6 +619,19 @@ export default function PayStatementsPage() {
                             notifyError(
                               "Select a rental before adding a deposit deduction",
                             );
+                            return;
+                          }
+                          if (
+                            nextType === "RENT_DEDUCTION" &&
+                            !generateForm.rentalId
+                          ) {
+                            notifyError(
+                              "Select a rental before adding a rent deduction",
+                            );
+                            return;
+                          }
+                          if (nextType === "RENT_DEDUCTION" && !hasOpenDue) {
+                            notifyError("No open rental due for a rent deduction");
                             return;
                           }
                           setGenerateForm((prev) => ({
@@ -609,6 +653,12 @@ export default function PayStatementsPage() {
                         }}
                       >
                         <option value="OTHER_DEDUCTION">Other</option>
+                        <option
+                          value="RENT_DEDUCTION"
+                          disabled={!generateForm.rentalId || !hasOpenDue}
+                        >
+                          Rent
+                        </option>
                         <option
                           value="DEPOSIT_DEDUCTION"
                           disabled={!generateForm.rentalId}

@@ -2,7 +2,7 @@ import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
 import type { Rental } from "@/features/shared/entities";
 
-export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ApprovalType = "RENTAL_DEPOSIT_SHORTFALL";
 
 export type ApprovalActor = {
