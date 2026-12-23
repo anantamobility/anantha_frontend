@@ -46,7 +46,6 @@ export const INITIAL_DEPLOY_OUT_FORM = {
   vehicleId: "",
   outHubId: "",
   reason: "",
-  startDate: "",
   startOdometer: "",
 };
 

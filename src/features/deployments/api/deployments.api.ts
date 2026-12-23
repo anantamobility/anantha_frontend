@@ -40,7 +40,6 @@ export type DeployOutPayload = {
   rentalId: string;
   vehicleId: string;
   outHubId: string;
-  startDate?: string;
   startOdometer?: number;
   reason?: string;
 };

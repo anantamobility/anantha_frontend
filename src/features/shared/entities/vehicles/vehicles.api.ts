@@ -20,3 +20,8 @@ export async function fetchVehicles(params: VehicleLookupParams = {}) {
   });
   return unwrapData<{ vehicles: Vehicle[]; pagination: PaginationMeta }>(response.data);
 }
+
+export async function fetchVehicle(id: string) {
+  const response = await apiClient.get(`/vehicles/${id}`);
+  return unwrapData<{ vehicle: Vehicle }>(response.data).vehicle;
+}

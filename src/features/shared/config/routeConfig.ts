@@ -43,6 +43,7 @@ export const APP_NAV: NavEntry[] = [
     children: [
       { label: "Hubs", path: "/hubs", resource: "hub" },
       { label: "Vehicles", path: "/vehicles", resource: "vehicle" },
+      { label: "Batteries", path: "/batteries", resource: "battery" },
       { label: "Riders", path: "/riders", resource: "rider" },
       { label: "Clients", path: "/clients", resource: "client" },
       { label: "Rate Cards", path: "/ratecards", resource: "ratecard" },

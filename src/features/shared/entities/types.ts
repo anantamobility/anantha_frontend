@@ -15,6 +15,19 @@ export type Hub = {
 
 export type BatteryType = "SINGLE_BATTERY" | "DOUBLE_BATTERY";
 
+export type VehicleActiveBattery = {
+  id: string;
+  slot: number;
+  startDate: string;
+  battery: {
+    id: string;
+    batteryNumber: string;
+    modelNumber?: string | null;
+    brand?: string | null;
+    isActive?: boolean;
+  };
+};
+
 export type VehicleHubRef = {
   id: string;
   name: string;
@@ -43,9 +56,7 @@ export type Vehicle = {
   nominalRange?: number | null;
   chargingOptions?: string | null;
   chargerProvided?: boolean | null;
-  batteryNumber?: string | null;
-  batteryModelNumber?: string | null;
-  batteryBrand?: string | null;
+  activeBatteries?: VehicleActiveBattery[];
   registrationType?: string | null;
   ownershipType?: string | null;
   dateOfPurchase?: string | null;

@@ -1,6 +1,7 @@
 export type {
   Hub,
   Vehicle,
+  VehicleActiveBattery,
   VehicleHubRef,
   BatteryType,
   Rider,
@@ -18,7 +19,11 @@ export type {
 } from "./types";
 
 export { useHubsQuery, hubEntityKeys } from "./hubs/useHubsQuery";
-export { useVehiclesQuery, vehicleEntityKeys } from "./vehicles/useVehiclesQuery";
+export {
+  useVehiclesQuery,
+  useVehicleDetailQuery,
+  vehicleEntityKeys,
+} from "./vehicles/useVehiclesQuery";
 export { useRidersQuery, riderEntityKeys } from "./riders/useRidersQuery";
 export { useRateCardsQuery, rateCardEntityKeys } from "./ratecards/useRateCardsQuery";
 export { useClientsQuery, clientEntityKeys } from "./clients/useClientsQuery";

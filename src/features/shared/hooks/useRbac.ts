@@ -9,6 +9,7 @@ const ROLE_MODULE_ACCESS: Record<string, string[]> = {
   ADMIN: [
     "hub",
     "vehicle",
+    "battery",
     "rider",
     "client",
     "ratecard",

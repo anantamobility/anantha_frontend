@@ -46,13 +46,6 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
     example: "true",
     coerce: "boolean",
   },
-  { field: "batteryNumber", header: "Battery Number", example: "BN001" },
-  {
-    field: "batteryModelNumber",
-    header: "Battery Model Number",
-    example: "BM-40",
-  },
-  { field: "batteryBrand", header: "Battery Brand", example: "Ather" },
   {
     field: "registrationType",
     header: "Registration Type",

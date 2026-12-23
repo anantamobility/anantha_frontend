@@ -1,12 +1,14 @@
 import { useState } from "react";
-import type { Vehicle } from "@/features/shared/entities";
-import { useHubsQuery } from "@/features/shared/entities";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Vehicle, VehicleActiveBattery } from "@/features/shared/entities";
+import { useHubsQuery, vehicleEntityKeys } from "@/features/shared/entities";
 import { ConfirmDialog } from "@/features/shared/components/common";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import { isValidVehicleRegistration } from "@/features/shared/utils/formValues";
 import { isBatteryType } from "@/features/shared/utils/batteryType";
+import { useBatteryMutations } from "@/features/batteries";
 import { getVehicle, type VehicleStatusPayload } from "./api/vehicles.api";
 import { VehicleFormDialog } from "./components/VehicleFormDialog";
 import { VehicleImportDialog } from "./components/VehicleImportDialog";
@@ -19,7 +21,7 @@ import {
   vehicleToForm,
   type VehicleFormState,
 } from "./vehicleForm";
-import { useVehiclesListQuery } from "./hooks/useVehiclesQuery";
+import { useVehiclesListQuery, vehicleKeys } from "./hooks/useVehiclesQuery";
 import { useVehicleMutations } from "./hooks/useVehicleMutations";
 
 function asVehicleStatus(status: string): VehicleStatusPayload["status"] {
@@ -42,7 +44,10 @@ export default function VehiclesPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [statusTarget, setStatusTarget] = useState<Vehicle | null>(null);
   const [statusForm, setStatusForm] = useState(INITIAL_VEHICLE_STATUS_FORM);
+  const [removeBatteryTarget, setRemoveBatteryTarget] =
+    useState<VehicleActiveBattery | null>(null);
 
+  const queryClient = useQueryClient();
   const listQuery = useVehiclesListQuery(page, 20, search, {
     status,
     assignedHubId,
@@ -51,6 +56,7 @@ export default function VehiclesPage() {
   const hubsQuery = useHubsQuery();
   const { createMutation, updateMutation, deleteMutation, statusMutation } =
     useVehicleMutations();
+  const { removeMutation } = useBatteryMutations();
   const vehicles = listQuery.data?.vehicles ?? [];
   const pagination = listQuery.data?.pagination;
   const hubs = hubsQuery.data?.hubs ?? [];
@@ -146,6 +152,9 @@ export default function VehiclesPage() {
         form={form}
         vehicle={editing}
         loading={createMutation.isPending || updateMutation.isPending}
+        canManageBatteries={canManageMasterData}
+        removingBattery={removeMutation.isPending}
+        onRemoveBattery={setRemoveBatteryTarget}
         onClose={() => setFormOpen(false)}
         onSubmit={onSubmit}
         setField={setField}
@@ -174,7 +183,7 @@ export default function VehiclesPage() {
       <ConfirmDialog
         open={!!deleteId}
         title="Delete vehicle?"
-        description="Soft-deletes the vehicle if allowed."
+        description="Soft-deletes the vehicle if allowed. Remove installed batteries first."
         destructive
         loading={deleteMutation.isPending}
         onCancel={() => setDeleteId(null)}
@@ -182,6 +191,34 @@ export default function VehiclesPage() {
           if (!deleteId) return;
           await deleteMutation.mutateAsync(deleteId);
           setDeleteId(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!removeBatteryTarget}
+        title="Remove battery?"
+        description={
+          removeBatteryTarget
+            ? `Remove ${removeBatteryTarget.battery.batteryNumber} from slot ${removeBatteryTarget.slot}.`
+            : undefined
+        }
+        confirmLabel="Remove"
+        loading={removeMutation.isPending}
+        onCancel={() => setRemoveBatteryTarget(null)}
+        onConfirm={async () => {
+          if (!removeBatteryTarget || !editing) return;
+          await removeMutation.mutateAsync({ id: removeBatteryTarget.id });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: vehicleKeys.all }),
+            queryClient.invalidateQueries({ queryKey: vehicleEntityKeys.all }),
+          ]);
+          try {
+            const detail = await getVehicle(editing.id);
+            setEditing(detail);
+          } catch (error) {
+            notifyError(getErrorMessage(error, "Failed to refresh vehicle"));
+          }
+          setRemoveBatteryTarget(null);
         }}
       />
 

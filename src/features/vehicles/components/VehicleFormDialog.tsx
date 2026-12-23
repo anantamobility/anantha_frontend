@@ -1,4 +1,5 @@
-import type { Vehicle } from "@/features/shared/entities";
+import { Link } from "react-router-dom";
+import type { Vehicle, VehicleActiveBattery } from "@/features/shared/entities";
 import {
   EntityFormDialog,
   Field,
@@ -18,6 +19,9 @@ type VehicleFormDialogProps = {
   form: VehicleFormState;
   vehicle?: Vehicle | null;
   loading: boolean;
+  canManageBatteries?: boolean;
+  removingBattery?: boolean;
+  onRemoveBattery?: (row: VehicleActiveBattery) => void;
   onClose: () => void;
   onSubmit: (event: React.FormEvent) => void;
   setField: <K extends keyof VehicleFormState>(
@@ -26,12 +30,20 @@ type VehicleFormDialogProps = {
   ) => void;
 };
 
+function batterySpecLabel(row: VehicleActiveBattery) {
+  const parts = [row.battery.brand, row.battery.modelNumber].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "—";
+}
+
 export function VehicleFormDialog({
   open,
   editing,
   form,
   vehicle,
   loading,
+  canManageBatteries = false,
+  removingBattery = false,
+  onRemoveBattery,
   onClose,
   onSubmit,
   setField,
@@ -185,27 +197,6 @@ export function VehicleFormDialog({
                 onChange={(e) => setField("batteryCapacity", e.target.value)}
               />
             </Field>
-            <Field label="Battery number">
-              <input
-                className={inputClass}
-                value={form.batteryNumber}
-                onChange={(e) => setField("batteryNumber", e.target.value)}
-              />
-            </Field>
-            <Field label="Battery model">
-              <input
-                className={inputClass}
-                value={form.batteryModelNumber}
-                onChange={(e) => setField("batteryModelNumber", e.target.value)}
-              />
-            </Field>
-            <Field label="Battery brand">
-              <input
-                className={inputClass}
-                value={form.batteryBrand}
-                onChange={(e) => setField("batteryBrand", e.target.value)}
-              />
-            </Field>
             <Field label="Nominal range">
               <input
                 type="number"
@@ -239,6 +230,48 @@ export function VehicleFormDialog({
               </select>
             </Field>
           </div>
+          {editing ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Installed batteries</p>
+              {(vehicle?.activeBatteries ?? []).length ? (
+                <ul className="space-y-2 text-sm">
+                  {(vehicle?.activeBatteries ?? []).map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
+                    >
+                      <span>
+                        Slot {row.slot}: {row.battery.batteryNumber}
+                        <span className="text-muted-foreground">
+                          {" "}
+                          ({batterySpecLabel(row)})
+                        </span>
+                      </span>
+                      {canManageBatteries && onRemoveBattery ? (
+                        <button
+                          type="button"
+                          className="btn-ghost px-1 py-0.5 text-xs"
+                          disabled={removingBattery}
+                          onClick={() => onRemoveBattery(row)}
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-helper">No batteries installed.</p>
+              )}
+              <p className="text-helper">
+                Install a spare battery from the{" "}
+                <Link to="/batteries" className="underline">
+                  Batteries
+                </Link>{" "}
+                page.
+              </p>
+            </div>
+          ) : null}
         </FormSection>
 
         <FormSection title="Lifecycle dates">

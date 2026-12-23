@@ -16,6 +16,7 @@ import { RouteFallback } from "@/features/shared/routes/routeLazy";
 // Why: Vite emits per-route chunks; login stays in the critical path (web.dev LCP / Vite dynamic import).
 const HubsPage = lazy(() => import("@/features/hubs/hubs.page"));
 const VehiclesPage = lazy(() => import("@/features/vehicles/vehicles.page"));
+const BatteriesPage = lazy(() => import("@/features/batteries/batteries.page"));
 const RidersPage = lazy(() => import("@/features/riders/riders.page"));
 const ClientsPage = lazy(() => import("@/features/clients/clients.page"));
 const RateCardsPage = lazy(() => import("@/features/ratecards/ratecards.page"));
@@ -65,6 +66,14 @@ export default function AppRoutes() {
             element={
               <LazyPage>
                 <VehiclesPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="/batteries"
+            element={
+              <LazyPage>
+                <BatteriesPage />
               </LazyPage>
             }
           />

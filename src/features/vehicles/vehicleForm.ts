@@ -22,9 +22,6 @@ export type VehicleFormState = {
   nominalRange: string;
   chargingOptions: string;
   chargerProvided: "" | "true" | "false";
-  batteryNumber: string;
-  batteryModelNumber: string;
-  batteryBrand: string;
   registrationType: string;
   ownershipType: string;
   dateOfPurchase: string;
@@ -62,9 +59,6 @@ export const EMPTY_VEHICLE_FORM: VehicleFormState = {
   nominalRange: "",
   chargingOptions: "",
   chargerProvided: "",
-  batteryNumber: "",
-  batteryModelNumber: "",
-  batteryBrand: "",
   registrationType: "",
   ownershipType: "",
   dateOfPurchase: "",
@@ -115,9 +109,6 @@ export function vehicleToForm(vehicle: Vehicle): VehicleFormState {
         : vehicle.chargerProvided
           ? "true"
           : "false",
-    batteryNumber: vehicle.batteryNumber ?? "",
-    batteryModelNumber: vehicle.batteryModelNumber ?? "",
-    batteryBrand: vehicle.batteryBrand ?? "",
     registrationType: vehicle.registrationType ?? "",
     ownershipType: vehicle.ownershipType ?? "",
     dateOfPurchase: toDateInput(vehicle.dateOfPurchase),
@@ -169,9 +160,6 @@ export function vehicleFormToPayload(form: VehicleFormState): VehiclePayload {
       form.chargerProvided === ""
         ? null
         : form.chargerProvided === "true",
-    batteryNumber: emptyToNull(form.batteryNumber),
-    batteryModelNumber: emptyToNull(form.batteryModelNumber),
-    batteryBrand: emptyToNull(form.batteryBrand),
     registrationType: emptyToNull(form.registrationType),
     ownershipType: emptyToNull(form.ownershipType),
     dateOfPurchase: emptyToDate(form.dateOfPurchase),

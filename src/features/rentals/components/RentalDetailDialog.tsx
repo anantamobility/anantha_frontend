@@ -283,7 +283,6 @@ export function RentalDetailDialog({
                         vehicleId: "",
                         outHubId: detail.hubId || "",
                         reason: "",
-                        startDate: "",
                         startOdometer: "",
                       });
                       setDeployOutOpen(true);
@@ -1018,7 +1017,6 @@ export function RentalDetailDialog({
                 vehicleId: deployOutForm.vehicleId,
                 outHubId: deployOutForm.outHubId,
                 reason: deployOutForm.reason.trim() || undefined,
-                startDate: deployOutForm.startDate.trim() || undefined,
                 startOdometer: deployOutForm.startOdometer.trim()
                   ? Number.parseInt(deployOutForm.startOdometer, 10)
                   : undefined,
@@ -1084,35 +1082,21 @@ export function RentalDetailDialog({
               ))}
             </select>
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date (optional)">
-              <input
-                type="date"
-                className={inputClass}
-                value={deployOutForm.startDate}
-                onChange={(e) =>
-                  setDeployOutForm((prev) => ({
-                    ...prev,
-                    startDate: e.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Start odometer (optional)">
-              <input
-                type="number"
-                min={0}
-                className={inputClass}
-                value={deployOutForm.startOdometer}
-                onChange={(e) =>
-                  setDeployOutForm((prev) => ({
-                    ...prev,
-                    startOdometer: e.target.value,
-                  }))
-                }
-              />
-            </Field>
-          </div>
+          <p className="text-helper">Start time is set by the server.</p>
+          <Field label="Start odometer (optional)">
+            <input
+              type="number"
+              min={0}
+              className={inputClass}
+              value={deployOutForm.startOdometer}
+              onChange={(e) =>
+                setDeployOutForm((prev) => ({
+                  ...prev,
+                  startOdometer: e.target.value,
+                }))
+              }
+            />
+          </Field>
           <Field label="Reason">
             <input
               className={inputClass}

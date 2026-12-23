@@ -50,9 +50,6 @@ export type VehiclePayload = {
   nominalRange?: number | null;
   chargingOptions?: string | null;
   chargerProvided?: boolean | null;
-  batteryNumber?: string | null;
-  batteryModelNumber?: string | null;
-  batteryBrand?: string | null;
   registrationType?: string | null;
   ownershipType?: string | null;
   dateOfPurchase?: string | null;
