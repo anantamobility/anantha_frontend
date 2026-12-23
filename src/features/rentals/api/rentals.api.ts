@@ -97,9 +97,8 @@ export type RentalDepositView = {
 type DepositApiPayload = {
   deposit: Deposit;
   balance: string | number;
-  refundable?: string | number;
-  nonRefundable?: string | number;
-  refundableBalance?: string | number;
+  refundable: string | number;
+  nonRefundable: string | number;
   totalCredits: string | number;
   totalDebits: string | number;
 };
@@ -107,9 +106,8 @@ type DepositApiPayload = {
 type DepositLedgerApiPayload = {
   depositId: string;
   balance: string | number;
-  refundable?: string | number;
-  nonRefundable?: string | number;
-  refundableBalance?: string | number;
+  refundable: string | number;
+  nonRefundable: string | number;
   totalCredits: string | number;
   totalDebits: string | number;
   transactions: DepositLedgerTransaction[];
@@ -129,12 +127,11 @@ function heldSplit(
 }
 
 function normalizeDepositView(raw: DepositApiPayload): RentalDepositView {
-  const refundable = raw.refundable ?? raw.refundableBalance ?? 0;
   return {
     deposit: raw.deposit,
     balance: raw.balance,
-    refundable,
-    nonRefundable: heldSplit(raw.balance, refundable, raw.nonRefundable),
+    refundable: raw.refundable,
+    nonRefundable: heldSplit(raw.balance, raw.refundable, raw.nonRefundable),
     totalCredits: raw.totalCredits,
     totalDebits: raw.totalDebits,
   };
@@ -304,12 +301,11 @@ export async function getDepositLedger(
     params,
   });
   const raw = unwrapData<DepositLedgerApiPayload>(response.data);
-  const refundable = raw.refundable ?? raw.refundableBalance ?? 0;
   return {
     depositId: raw.depositId,
     balance: raw.balance,
-    refundable,
-    nonRefundable: heldSplit(raw.balance, refundable, raw.nonRefundable),
+    refundable: raw.refundable,
+    nonRefundable: heldSplit(raw.balance, raw.refundable, raw.nonRefundable),
     totalCredits: raw.totalCredits,
     totalDebits: raw.totalDebits,
     transactions: raw.transactions,
