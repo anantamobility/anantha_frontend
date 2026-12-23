@@ -2,7 +2,13 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Vehicle, VehicleActiveBattery } from "@/features/shared/entities";
 import { useHubsQuery, vehicleEntityKeys } from "@/features/shared/entities";
-import { ConfirmDialog } from "@/features/shared/components/common";
+import {
+  ConfirmDialog,
+  EntityFormDialog,
+  Field,
+  FormActions,
+  inputClass,
+} from "@/features/shared/components/common";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
@@ -46,6 +52,7 @@ export default function VehiclesPage() {
   const [statusForm, setStatusForm] = useState(INITIAL_VEHICLE_STATUS_FORM);
   const [removeBatteryTarget, setRemoveBatteryTarget] =
     useState<VehicleActiveBattery | null>(null);
+  const [removeBatteryNotes, setRemoveBatteryNotes] = useState("");
 
   const queryClient = useQueryClient();
   const listQuery = useVehiclesListQuery(page, 20, search, {
@@ -154,7 +161,10 @@ export default function VehiclesPage() {
         loading={createMutation.isPending || updateMutation.isPending}
         canManageBatteries={canManageMasterData}
         removingBattery={removeMutation.isPending}
-        onRemoveBattery={setRemoveBatteryTarget}
+        onRemoveBattery={(row) => {
+          setRemoveBatteryNotes("");
+          setRemoveBatteryTarget(row);
+        }}
         onClose={() => setFormOpen(false)}
         onSubmit={onSubmit}
         setField={setField}
@@ -194,33 +204,64 @@ export default function VehiclesPage() {
         }}
       />
 
-      <ConfirmDialog
+      <EntityFormDialog
         open={!!removeBatteryTarget}
         title="Remove battery?"
-        description={
-          removeBatteryTarget
-            ? `Remove ${removeBatteryTarget.battery.batteryNumber} from slot ${removeBatteryTarget.slot}.`
-            : undefined
-        }
-        confirmLabel="Remove"
-        loading={removeMutation.isPending}
-        onCancel={() => setRemoveBatteryTarget(null)}
-        onConfirm={async () => {
-          if (!removeBatteryTarget || !editing) return;
-          await removeMutation.mutateAsync({ id: removeBatteryTarget.id });
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: vehicleKeys.all }),
-            queryClient.invalidateQueries({ queryKey: vehicleEntityKeys.all }),
-          ]);
-          try {
-            const detail = await getVehicle(editing.id);
-            setEditing(detail);
-          } catch (error) {
-            notifyError(getErrorMessage(error, "Failed to refresh vehicle"));
-          }
+        onClose={() => {
           setRemoveBatteryTarget(null);
+          setRemoveBatteryNotes("");
         }}
-      />
+      >
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!removeBatteryTarget || !editing) return;
+            const notes = removeBatteryNotes.trim();
+            await removeMutation.mutateAsync({
+              id: removeBatteryTarget.id,
+              payload: notes ? { reason: notes } : {},
+            });
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: vehicleKeys.all }),
+              queryClient.invalidateQueries({ queryKey: vehicleEntityKeys.all }),
+            ]);
+            try {
+              const detail = await getVehicle(editing.id);
+              setEditing(detail);
+            } catch (error) {
+              notifyError(getErrorMessage(error, "Failed to refresh vehicle"));
+            }
+            setRemoveBatteryTarget(null);
+            setRemoveBatteryNotes("");
+          }}
+        >
+          {removeBatteryTarget ? (
+            <p className="text-sm text-muted-foreground">
+              Remove {removeBatteryTarget.battery.batteryNumber} from slot{" "}
+              {removeBatteryTarget.slot}.
+            </p>
+          ) : null}
+          <Field label="Notes">
+            <input
+              className={inputClass}
+              value={removeBatteryNotes}
+              onChange={(e) => setRemoveBatteryNotes(e.target.value)}
+              maxLength={500}
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-2">
+            <FormActions
+              onCancel={() => {
+                setRemoveBatteryTarget(null);
+                setRemoveBatteryNotes("");
+              }}
+              loading={removeMutation.isPending}
+              submitLabel="Remove"
+            />
+          </div>
+        </form>
+      </EntityFormDialog>
 
       <VehicleImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </div>

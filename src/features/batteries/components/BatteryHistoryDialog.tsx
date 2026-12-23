@@ -45,8 +45,8 @@ export function BatteryHistoryDialog({
       cell: (row) => formatWhen(row.endDate),
     },
     {
-      id: "reason",
-      header: "Reason",
+      id: "notes",
+      header: "Notes",
       cell: (row) => row.reason || "—",
     },
   ];

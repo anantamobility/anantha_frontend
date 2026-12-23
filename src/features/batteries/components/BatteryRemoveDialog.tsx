@@ -51,7 +51,7 @@ export function BatteryRemoveDialog({
             is set by the server.
           </p>
         ) : null}
-        <Field label="Reason">
+        <Field label="Notes">
           <input
             className={inputClass}
             value={reason}

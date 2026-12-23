@@ -185,7 +185,7 @@ export function BatteryInstallDialog({
               ))}
             </select>
           </Field>
-          <Field label="Reason">
+          <Field label="Notes">
             <input
               className={inputClass}
               value={reason}

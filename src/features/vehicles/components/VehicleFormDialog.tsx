@@ -30,9 +30,8 @@ type VehicleFormDialogProps = {
   ) => void;
 };
 
-function batterySpecLabel(row: VehicleActiveBattery) {
-  const parts = [row.battery.brand, row.battery.modelNumber].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "—";
+function formatInstalledAt(value: string) {
+  return value ? value.slice(0, 19).replace("T", " ") : "—";
 }
 
 export function VehicleFormDialog({
@@ -238,15 +237,20 @@ export function VehicleFormDialog({
                   {(vehicle?.activeBatteries ?? []).map((row) => (
                     <li
                       key={row.id}
-                      className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
+                      className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2"
                     >
-                      <span>
-                        Slot {row.slot}: {row.battery.batteryNumber}
-                        <span className="text-muted-foreground">
-                          {" "}
-                          ({batterySpecLabel(row)})
-                        </span>
-                      </span>
+                      <div className="space-y-1">
+                        <p>
+                          Slot {row.slot}: {row.battery.batteryNumber}
+                        </p>
+                        <p className="text-muted-foreground">
+                          Brand: {row.battery.brand || "—"} · Model:{" "}
+                          {row.battery.modelNumber || "—"}
+                        </p>
+                        <p className="text-muted-foreground">
+                          Installed: {formatInstalledAt(row.startDate)}
+                        </p>
+                      </div>
                       {canManageBatteries && onRemoveBattery ? (
                         <button
                           type="button"
@@ -271,7 +275,16 @@ export function VehicleFormDialog({
                 page.
               </p>
             </div>
-          ) : null}
+          ) : (
+            <p className="text-helper">
+              Battery number, brand, and model are stored on battery records
+              after the vehicle is saved. Add and install batteries from the{" "}
+              <Link to="/batteries" className="underline">
+                Batteries
+              </Link>{" "}
+              page.
+            </p>
+          )}
         </FormSection>
 
         <FormSection title="Lifecycle dates">
