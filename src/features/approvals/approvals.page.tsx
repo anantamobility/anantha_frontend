@@ -3,7 +3,6 @@ import {
   DataTable,
   EntityFormDialog,
   Field,
-  FormActions,
   LoadingSkeleton,
   PageHeader,
   PaginationBar,
@@ -53,8 +52,8 @@ export default function ApprovalsPage() {
   const isRequester = detail
     ? isOwnRequest(detail, user?.phoneNumber)
     : false;
-  const canDecide =
-    isAdmin && detail?.status === "PENDING" && !isRequester;
+  const canShowDecide = isAdmin && detail?.status === "PENDING";
+  const canDecide = canShowDecide && !isRequester;
   const deciding = approveMutation.isPending || rejectMutation.isPending;
 
   const openDetail = useCallback((id: string) => {
@@ -62,32 +61,39 @@ export default function ApprovalsPage() {
     setNote("");
   }, []);
 
-  const closeDetail = () => {
+  const closeDetail = useCallback(() => {
     setDetailId(null);
     setNote("");
-  };
+  }, []);
 
-  const decide = async (action: "approve" | "reject") => {
-    if (!detailId) return;
-    const payload = note.trim() ? { note: note.trim() } : {};
-    try {
-      switch (action) {
-        case "approve":
-          await approveMutation.mutateAsync({ id: detailId, payload });
-          break;
-        case "reject":
-          await rejectMutation.mutateAsync({ id: detailId, payload });
-          break;
-        default: {
-          const exhaustive: never = action;
-          return exhaustive;
+  const decide = useCallback(
+    async (
+      id: string,
+      action: "approve" | "reject",
+      ownRequest: boolean,
+      payload: { note?: string } = {},
+    ) => {
+      if (!id || !isAdmin || ownRequest) return;
+      try {
+        switch (action) {
+          case "approve":
+            await approveMutation.mutateAsync({ id, payload });
+            break;
+          case "reject":
+            await rejectMutation.mutateAsync({ id, payload });
+            break;
+          default: {
+            const exhaustive: never = action;
+            return exhaustive;
+          }
         }
+        if (detailId === id) closeDetail();
+      } catch {
+        // mutation notifies
       }
-      closeDetail();
-    } catch {
-      // mutation notifies
-    }
-  };
+    },
+    [approveMutation, closeDetail, detailId, isAdmin, rejectMutation],
+  );
 
   const columns = useMemo<DataTableColumn<ApprovalRequest>[]>(
     () => [
@@ -124,48 +130,61 @@ export default function ApprovalsPage() {
         id: "actions",
         header: "",
         cell: (row) => {
-          const canDecideRow =
-            isAdmin &&
-            row.status === "PENDING" &&
-            !isOwnRequest(row, user?.phoneNumber);
+          const canShowDecideRow = isAdmin && row.status === "PENDING";
+          const ownRequest = isOwnRequest(row, user?.phoneNumber);
           return (
             <div
-              className="flex flex-wrap gap-2"
+              className="flex flex-wrap items-center gap-2"
               onClick={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
             >
-              {canDecideRow ? (
+              {canShowDecideRow ? (
                 <>
                   <button
                     type="button"
-                    className="btn-ghost px-1 py-0.5 text-xs"
-                    onClick={() => openDetail(row.id)}
+                    className="btn-primary px-2 py-1 text-xs disabled:opacity-60"
+                    disabled={ownRequest || deciding}
+                    title={
+                      ownRequest
+                        ? "Requester cannot decide their own approval request"
+                        : "Approve this request"
+                    }
+                    onClick={() => {
+                      void decide(row.id, "approve", ownRequest);
+                    }}
                   >
                     Approve
                   </button>
                   <button
                     type="button"
-                    className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
-                    onClick={() => openDetail(row.id)}
+                    className="btn-destructive px-2 py-1 text-xs disabled:opacity-60"
+                    disabled={ownRequest || deciding}
+                    title={
+                      ownRequest
+                        ? "Requester cannot decide their own approval request"
+                        : "Reject this request"
+                    }
+                    onClick={() => {
+                      void decide(row.id, "reject", ownRequest);
+                    }}
                   >
                     Reject
                   </button>
                 </>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-ghost px-1 py-0.5 text-xs"
-                  onClick={() => openDetail(row.id)}
-                >
-                  View
-                </button>
-              )}
+              ) : null}
+              <button
+                type="button"
+                className="btn-ghost px-1 py-0.5 text-xs"
+                onClick={() => openDetail(row.id)}
+              >
+                View
+              </button>
             </div>
           );
         },
       },
     ],
-    [isAdmin, openDetail, user?.phoneNumber],
+    [decide, deciding, isAdmin, openDetail, user?.phoneNumber],
   );
 
   if (!canReadQueue) {
@@ -268,15 +287,22 @@ export default function ApprovalsPage() {
             {detail.decisionNote ? <p>Decision: {detail.decisionNote}</p> : null}
             {isRequester && detail.status === "PENDING" ? (
               <p className="text-muted-foreground">
-                The requester cannot approve or reject this request.
+                The requester cannot approve or reject this request. Another
+                ADMIN must decide it.
               </p>
             ) : null}
-            {canDecide ? (
+            {canShowDecide ? (
               <form
                 className="space-y-3"
                 onSubmit={async (event) => {
                   event.preventDefault();
-                  await decide("approve");
+                  if (!detailId) return;
+                  await decide(
+                    detailId,
+                    "approve",
+                    isRequester,
+                    note.trim() ? { note: note.trim() } : {},
+                  );
                 }}
               >
                 <Field label="Decision note">
@@ -285,6 +311,7 @@ export default function ApprovalsPage() {
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                     placeholder="Optional"
+                    disabled={!canDecide || deciding}
                   />
                 </Field>
                 <div className="flex justify-end gap-2">
@@ -292,17 +319,33 @@ export default function ApprovalsPage() {
                     type="button"
                     className="btn-secondary"
                     disabled={deciding}
+                    onClick={closeDetail}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-destructive disabled:opacity-60"
+                    disabled={!canDecide || deciding}
                     onClick={() => {
-                      void decide("reject");
+                      if (!detailId) return;
+                      void decide(
+                        detailId,
+                        "reject",
+                        isRequester,
+                        note.trim() ? { note: note.trim() } : {},
+                      );
                     }}
                   >
-                    Reject
+                    {deciding ? "Working…" : "Reject"}
                   </button>
-                  <FormActions
-                    onCancel={closeDetail}
-                    loading={deciding}
-                    submitLabel="Approve"
-                  />
+                  <button
+                    type="submit"
+                    className="btn-primary disabled:opacity-60"
+                    disabled={!canDecide || deciding}
+                  >
+                    {deciding ? "Working…" : "Approve"}
+                  </button>
                 </div>
               </form>
             ) : (
