@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   DataTable,
   EntityFormDialog,
@@ -11,6 +11,7 @@ import {
   inputClass,
   type DataTableColumn,
 } from "@/features/shared/components/common";
+import { getErrorMessage } from "@/features/shared/api/client";
 import { useAuth } from "@/features/shared/context/authContext";
 import { useRbac } from "@/features/shared/hooks/useRbac";
 import { formatMoney } from "@/features/shared/utils/money";
@@ -29,6 +30,10 @@ function actorLabel(row: ApprovalRequest) {
   );
 }
 
+function isOwnRequest(row: ApprovalRequest, phoneNumber?: string) {
+  return Boolean(phoneNumber) && row.requestedBy?.phoneNumber === phoneNumber;
+}
+
 export default function ApprovalsPage() {
   const { user } = useAuth();
   const { isAdmin, canAccessModule } = useRbac();
@@ -45,12 +50,44 @@ export default function ApprovalsPage() {
   const approvals = listQuery.data?.approvals ?? [];
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
-  const isRequester =
-    Boolean(user?.phoneNumber) &&
-    detail?.requestedBy?.phoneNumber === user?.phoneNumber;
+  const isRequester = detail
+    ? isOwnRequest(detail, user?.phoneNumber)
+    : false;
   const canDecide =
     isAdmin && detail?.status === "PENDING" && !isRequester;
   const deciding = approveMutation.isPending || rejectMutation.isPending;
+
+  const openDetail = useCallback((id: string) => {
+    setDetailId(id);
+    setNote("");
+  }, []);
+
+  const closeDetail = () => {
+    setDetailId(null);
+    setNote("");
+  };
+
+  const decide = async (action: "approve" | "reject") => {
+    if (!detailId) return;
+    const payload = note.trim() ? { note: note.trim() } : {};
+    try {
+      switch (action) {
+        case "approve":
+          await approveMutation.mutateAsync({ id: detailId, payload });
+          break;
+        case "reject":
+          await rejectMutation.mutateAsync({ id: detailId, payload });
+          break;
+        default: {
+          const exhaustive: never = action;
+          return exhaustive;
+        }
+      }
+      closeDetail();
+    } catch {
+      // mutation notifies
+    }
+  };
 
   const columns = useMemo<DataTableColumn<ApprovalRequest>[]>(
     () => [
@@ -83,14 +120,53 @@ export default function ApprovalsPage() {
         cell: (row) =>
           row.requestedAt ? new Date(row.requestedAt).toLocaleString() : "—",
       },
+      {
+        id: "actions",
+        header: "",
+        cell: (row) => {
+          const canDecideRow =
+            isAdmin &&
+            row.status === "PENDING" &&
+            !isOwnRequest(row, user?.phoneNumber);
+          return (
+            <div
+              className="flex flex-wrap gap-2"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {canDecideRow ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-ghost px-1 py-0.5 text-xs"
+                    onClick={() => openDetail(row.id)}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost px-1 py-0.5 text-xs text-destructive hover:bg-destructive/10"
+                    onClick={() => openDetail(row.id)}
+                  >
+                    Reject
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-ghost px-1 py-0.5 text-xs"
+                  onClick={() => openDetail(row.id)}
+                >
+                  View
+                </button>
+              )}
+            </div>
+          );
+        },
+      },
     ],
-    [],
+    [isAdmin, openDetail, user?.phoneNumber],
   );
-
-  const closeDetail = () => {
-    setDetailId(null);
-    setNote("");
-  };
 
   if (!canReadQueue) {
     return (
@@ -110,7 +186,7 @@ export default function ApprovalsPage() {
     <div>
       <PageHeader
         title="Approvals"
-        description="Review security-deposit shortfall requests. Approval creates the rental; deploy the vehicle from rental detail."
+        description="Review security-deposit shortfall requests. Approve or reject PENDING items. Approval creates the rental; deploy the vehicle from rental detail."
       />
 
       <div className="mb-4 max-w-xs">
@@ -131,6 +207,10 @@ export default function ApprovalsPage() {
 
       {listQuery.isLoading ? (
         <LoadingSkeleton />
+      ) : listQuery.isError ? (
+        <p className="text-sm text-destructive">
+          {getErrorMessage(listQuery.error, "Failed to load approval requests")}
+        </p>
       ) : (
         <>
           <DataTable
@@ -139,10 +219,7 @@ export default function ApprovalsPage() {
             rowKey={(row) => row.id}
             emptyTitle="No approval requests"
             emptyDescription="Shortfall requests appear here until they are decided."
-            onRowClick={(row) => {
-              setDetailId(row.id);
-              setNote("");
-            }}
+            onRowClick={(row) => openDetail(row.id)}
           />
           <PaginationBar
             page={pagination?.page ?? page}
@@ -160,8 +237,15 @@ export default function ApprovalsPage() {
         title="Approval request"
         onClose={closeDetail}
       >
-        {detailQuery.isLoading || !detail ? (
+        {detailQuery.isLoading ? (
           <LoadingSkeleton />
+        ) : detailQuery.isError || !detail ? (
+          <p className="text-sm text-destructive">
+            {getErrorMessage(
+              detailQuery.error,
+              "Failed to load this approval request",
+            )}
+          </p>
         ) : (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-2">
@@ -192,16 +276,7 @@ export default function ApprovalsPage() {
                 className="space-y-3"
                 onSubmit={async (event) => {
                   event.preventDefault();
-                  if (!detailId) return;
-                  try {
-                    await approveMutation.mutateAsync({
-                      id: detailId,
-                      payload: note.trim() ? { note: note.trim() } : {},
-                    });
-                    closeDetail();
-                  } catch {
-                    // mutation notifies
-                  }
+                  await decide("approve");
                 }}
               >
                 <Field label="Decision note">
@@ -217,17 +292,8 @@ export default function ApprovalsPage() {
                     type="button"
                     className="btn-secondary"
                     disabled={deciding}
-                    onClick={async () => {
-                      if (!detailId) return;
-                      try {
-                        await rejectMutation.mutateAsync({
-                          id: detailId,
-                          payload: note.trim() ? { note: note.trim() } : {},
-                        });
-                        closeDetail();
-                      } catch {
-                        // mutation notifies
-                      }
+                    onClick={() => {
+                      void decide("reject");
                     }}
                   >
                     Reject
