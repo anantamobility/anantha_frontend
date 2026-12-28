@@ -33,8 +33,10 @@ export function normalizeVehicleRegistration(value: string): string {
 }
 
 export function isValidVehicleRegistration(value: string): boolean {
-  return /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(
-    normalizeVehicleRegistration(value),
+  const normalized = normalizeVehicleRegistration(value);
+  return (
+    normalized.length <= 10 &&
+    /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(normalized)
   );
 }
 

@@ -1,6 +1,8 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
 import type { Rider } from "@/features/shared/entities";
+import { sanitizeImportRows } from "@/features/shared/utils/importRows";
+import { RIDER_IMPORT_DATE_FIELDS } from "../import/riderImportColumns";
 import type {
   RiderImportCommitResponse,
   RiderImportRow,
@@ -35,6 +37,7 @@ export type RiderCreatePayload = {
   dateOfLastWorkingDay?: string | null;
   bankName?: string | null;
   branch?: string | null;
+  bankIfsc?: string | null;
   rentalType: "B2C" | "B2B";
   b2cMode?: "AML_RIDER" | "INDIVIDUAL_RIDER" | null;
   b2bRiderMgmt?: "CLIENT_MANAGED" | "AML_MANAGED" | null;
@@ -146,11 +149,15 @@ export async function deleteRiderDocument(riderId: string, documentId: string) {
 }
 
 export async function validateRiderImport(rows: RiderImportRow[]) {
-  const response = await apiClient.post("/riders/import/validate", { rows });
+  const response = await apiClient.post("/riders/import/validate", {
+    rows: sanitizeImportRows(rows, RIDER_IMPORT_DATE_FIELDS),
+  });
   return unwrapData<RiderImportValidateResponse>(response.data);
 }
 
 export async function importRiders(rows: RiderImportRow[]) {
-  const response = await apiClient.post("/riders/import", { rows });
+  const response = await apiClient.post("/riders/import", {
+    rows: sanitizeImportRows(rows, RIDER_IMPORT_DATE_FIELDS),
+  });
   return unwrapData<RiderImportCommitResponse>(response.data);
 }

@@ -18,9 +18,8 @@ export function useRiderImportMutations() {
 
   return {
     validateMutation: useMutation({
+      // Why: the dialog reports validation failures itself.
       mutationFn: (rows: RiderImportRow[]) => validateRiderImport(rows),
-      onError: (error) =>
-        notifyError(getErrorMessage(error, "Failed to validate import file")),
     }),
     importMutation: useMutation({
       mutationFn: (rows: RiderImportRow[]) => importRiders(rows),

@@ -47,7 +47,7 @@ export function BatteryHistoryDialog({
     {
       id: "notes",
       header: "Notes",
-      cell: (row) => row.reason || "—",
+      cell: (row) => row.notes || "—",
     },
   ];
 

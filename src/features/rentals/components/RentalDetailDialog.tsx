@@ -2,8 +2,13 @@ import { useEffect, useState } from "react";
 import { useDeploymentMutations } from "@/features/deployments/hooks/useDeploymentMutations";
 import {
   useHubsQuery,
+  useVehicleDetailQuery,
   useVehiclesQuery,
 } from "@/features/shared/entities";
+import {
+  hasRequiredBatteries,
+  isBatteryType,
+} from "@/features/shared/utils/batteryType";
 import {
   EntityFormDialog,
   Field,
@@ -35,6 +40,7 @@ import {
   depositRemaining,
   formatDuePeriodLabel,
   idleVehiclesAtHub,
+  isClosedRental,
   money,
   moneyNumber,
 } from "../utils";
@@ -118,15 +124,30 @@ export function RentalDetailDialog({
   const deployLookupsNeeded =
     !!detailId || deployOutOpen || deployInOpen;
   const hubsQuery = useHubsQuery(undefined, deployLookupsNeeded);
-  const vehiclesQuery = useVehiclesQuery({ status: "IDLE" }, deployLookupsNeeded);
-
   const detail = detailQuery.data;
+  const vehiclesQuery = useVehiclesQuery(
+    { status: "IDLE", baseLocationId: detail?.hubId },
+    deployLookupsNeeded && !!detail?.hubId,
+  );
+  const deployVehicleQuery = useVehicleDetailQuery(
+    deployOutForm.vehicleId,
+    deployOutOpen,
+  );
+  const deployVehicle = deployVehicleQuery.data;
+  const deployBatteryType = deployVehicle?.batteryType ?? "";
+  const installedBatteryCount = deployVehicle?.activeBatteries?.length ?? 0;
+  const deployBatteriesMissing =
+    !!deployVehicle?.activeBatteries &&
+    isBatteryType(deployBatteryType) &&
+    !hasRequiredBatteries(deployBatteryType, installedBatteryCount);
+
   const activeAssignment = detail?.assignments?.find(
     (row) => row.status === "ACTIVE",
   );
+  const rentalClosed = !!detail && isClosedRental(detail.status);
   const idleVehicles = idleVehiclesAtHub(
     vehiclesQuery.data?.vehicles ?? [],
-    deployOutForm.outHubId,
+    detail?.hubId ?? "",
   );
   const hubOptions = (() => {
     const hubs = hubsQuery.data?.hubs ?? [];
@@ -152,7 +173,6 @@ export function RentalDetailDialog({
     if (!detailId || !detail?.riderId) return;
     if (depositForm.mode === "receive") {
       await receiveDepositMutation.mutateAsync({
-        riderId: detail.riderId,
         rentalId: detailId,
         payload: {
           amount: depositForm.amount.trim(),
@@ -165,7 +185,6 @@ export function RentalDetailDialog({
     } else {
       const deductionAmount = depositForm.deductionAmount.trim();
       await refundDepositMutation.mutateAsync({
-        riderId: detail.riderId,
         rentalId: detailId,
         payload: {
           amount: depositForm.amount.trim(),
@@ -274,14 +293,13 @@ export function RentalDetailDialog({
 
             <FormSection title="Deployments">
               <div className="mb-3 flex flex-wrap justify-end gap-2">
-                {canWrite && !activeAssignment ? (
+                {canWrite && !activeAssignment && !rentalClosed ? (
                   <button
                     type="button"
                     className="btn-secondary py-1.5"
                     onClick={() => {
                       setDeployOutForm({
                         vehicleId: "",
-                        outHubId: detail.hubId || "",
                         reason: "",
                         startOdometer: "",
                       });
@@ -299,6 +317,7 @@ export function RentalDetailDialog({
                       setDeployInForm({
                         inHubId: detail.hubId || "",
                         endOdometer: "",
+                        reason: "",
                       });
                       setDeployInOpen(true);
                     }}
@@ -315,8 +334,8 @@ export function RentalDetailDialog({
                 </p>
               ) : (
                 <p className="mb-2 text-sm text-muted-foreground">
-                  No active vehicle assignment. Use Deploy out to assign a
-                  vehicle.
+                  No active vehicle assignment.
+                  {rentalClosed ? "" : " Use Deploy out to assign a vehicle."}
                 </p>
               )}
               {deploymentsQuery.isLoading ? (
@@ -334,6 +353,7 @@ export function RentalDetailDialog({
                         <th className="py-2 pr-2">Start</th>
                         <th className="py-2 pr-2">End</th>
                         <th className="py-2 pr-2">Out hub</th>
+                        <th className="py-2 pr-2">Reason</th>
                         <th className="py-2">Status</th>
                       </tr>
                     </thead>
@@ -352,6 +372,7 @@ export function RentalDetailDialog({
                           <td className="py-2 pr-2">
                             {row.outHub?.name || "—"}
                           </td>
+                          <td className="py-2 pr-2">{row.reason || "—"}</td>
                           <td className="py-2">
                             <StatusBadge status={row.status} />
                           </td>
@@ -365,7 +386,7 @@ export function RentalDetailDialog({
 
             <FormSection title="Dues">
               <div className="mb-3 flex justify-end">
-                {canWrite ? (
+                {canWrite && !rentalClosed ? (
                   <button
                     type="button"
                     className="btn-secondary py-1.5"
@@ -387,7 +408,8 @@ export function RentalDetailDialog({
                   <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                     <p>
                       <span className="text-muted-foreground">Due date:</span>{" "}
-                      {duesQuery.data.rentalDue.dueDate?.slice(0, 10) || "—"}
+                      {duesQuery.data.rentalDue.oldestUnpaidPeriodEnd?.slice(0, 10) ||
+                        "—"}
                     </p>
                     <p>
                       <span className="text-muted-foreground">
@@ -995,6 +1017,8 @@ export function RentalDetailDialog({
                 depositId={depositQuery.data?.deposit?.id ?? ""}
                 canWrite={canWrite}
                 rentalType={detail.rentalType}
+                b2cMode={detail.b2cMode}
+                rentalStatus={detail.status}
               />
             ) : null}
           </div>
@@ -1015,7 +1039,7 @@ export function RentalDetailDialog({
               await deployOutMutation.mutateAsync({
                 rentalId: detail.id,
                 vehicleId: deployOutForm.vehicleId,
-                outHubId: deployOutForm.outHubId,
+                outHubId: detail.hubId,
                 reason: deployOutForm.reason.trim() || undefined,
                 startOdometer: deployOutForm.startOdometer.trim()
                   ? Number.parseInt(deployOutForm.startOdometer, 10)
@@ -1037,17 +1061,15 @@ export function RentalDetailDialog({
                   vehicleId: e.target.value,
                 }))
               }
-              disabled={!deployOutForm.outHubId || vehiclesQuery.isLoading}
+              disabled={vehiclesQuery.isLoading}
               required
             >
               <option value="">
-                {!deployOutForm.outHubId
-                  ? "Select a hub first"
-                  : vehiclesQuery.isLoading
-                    ? "Loading vehicles…"
-                    : idleVehicles.length
-                      ? "Select vehicle"
-                      : "No idle vehicles at this hub"}
+                {vehiclesQuery.isLoading
+                  ? "Loading vehicles…"
+                  : idleVehicles.length
+                    ? "Select vehicle"
+                    : "No active idle vehicles at this hub"}
               </option>
               {idleVehicles.map((vehicle) => (
                 <option key={vehicle.id} value={vehicle.id}>
@@ -1056,31 +1078,36 @@ export function RentalDetailDialog({
               ))}
             </select>
           </Field>
-          <Field label="Out hub">
-            <select
-              className={inputClass}
-              value={deployOutForm.outHubId}
-              onChange={(e) =>
-                setDeployOutForm((prev) => ({
-                  ...prev,
-                  outHubId: e.target.value,
-                  vehicleId: "",
-                }))
+          {deployOutForm.vehicleId && deployVehicleQuery.isLoading ? (
+            <p className="text-helper">Checking installed batteries…</p>
+          ) : deployOutForm.vehicleId &&
+            deployVehicle?.activeBatteries &&
+            isBatteryType(deployBatteryType) ? (
+            <p
+              className={
+                deployBatteriesMissing
+                  ? "text-sm text-destructive"
+                  : "text-helper"
               }
-              required
             >
-              <option value="">Select hub</option>
-              {hubsQuery.isLoading ? (
-                <option value="" disabled>
-                  Loading hubs…
-                </option>
-              ) : null}
-              {hubOptions.map((hub) => (
-                <option key={hub.id} value={hub.id}>
-                  {hub.name}
-                </option>
-              ))}
-            </select>
+              Batteries installed: {installedBatteryCount}. Required:{" "}
+              {deployBatteryType === "SINGLE_BATTERY" ? "1" : "1 or 2"}.
+              {deployBatteriesMissing
+                ? " Install a battery on the Batteries page before deploy-out."
+                : ""}
+            </p>
+          ) : null}
+          <Field label="Out hub">
+            <input
+              className={inputClass}
+              value={
+                detail?.hub?.name ??
+                hubOptions.find((hub) => hub.id === detail?.hubId)?.name ??
+                ""
+              }
+              readOnly
+              disabled
+            />
           </Field>
           <p className="text-helper">Start time is set by the server.</p>
           <Field label="Start odometer (optional)">
@@ -1107,12 +1134,14 @@ export function RentalDetailDialog({
                   reason: e.target.value,
                 }))
               }
+              maxLength={500}
             />
           </Field>
           <div className="flex justify-end">
             <FormActions
               onCancel={() => setDeployOutOpen(false)}
               loading={deployOutMutation.isPending}
+              disabled={deployBatteriesMissing}
               submitLabel="Deploy out"
             />
           </div>
@@ -1138,6 +1167,7 @@ export function RentalDetailDialog({
                   endOdometer: deployInForm.endOdometer.trim()
                     ? Number.parseInt(deployInForm.endOdometer, 10)
                     : undefined,
+                  reason: deployInForm.reason.trim() || undefined,
                 },
               });
               setDeployInOpen(false);
@@ -1183,6 +1213,22 @@ export function RentalDetailDialog({
                   endOdometer: e.target.value,
                 }))
               }
+            />
+          </Field>
+          <Field
+            label="Reason (optional)"
+            hint="A new reason replaces the deploy-out reason. Leave blank to keep it."
+          >
+            <input
+              className={inputClass}
+              value={deployInForm.reason}
+              onChange={(e) =>
+                setDeployInForm((prev) => ({
+                  ...prev,
+                  reason: e.target.value,
+                }))
+              }
+              maxLength={500}
             />
           </Field>
           <div className="flex justify-end">

@@ -17,7 +17,7 @@ type BatteryRemoveDialogProps = {
   target: BatteryRemoveTarget | null;
   loading: boolean;
   onClose: () => void;
-  onRemove: (reason?: string) => Promise<void>;
+  onRemove: (notes?: string) => Promise<void>;
 };
 
 export function BatteryRemoveDialog({
@@ -26,10 +26,10 @@ export function BatteryRemoveDialog({
   onClose,
   onRemove,
 }: BatteryRemoveDialogProps) {
-  const [reason, setReason] = useState("");
+  const [notes, setNotes] = useState("");
 
   useEffect(() => {
-    if (!target) setReason("");
+    if (!target) setNotes("");
   }, [target]);
 
   return (
@@ -42,7 +42,7 @@ export function BatteryRemoveDialog({
         className="space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
-          await onRemove(reason.trim() || undefined);
+          await onRemove(notes.trim() || undefined);
         }}
       >
         {target ? (
@@ -54,8 +54,8 @@ export function BatteryRemoveDialog({
         <Field label="Notes">
           <input
             className={inputClass}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
             maxLength={500}
           />
         </Field>

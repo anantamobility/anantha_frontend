@@ -22,7 +22,7 @@ export function moneyNumber(value: string | number | null | undefined) {
   return Number.isFinite(amount) ? amount : 0;
 }
 
-/** Remaining rider deposit still required before a rental can be created directly. */
+/** Amount still to collect on a rental's deposit. */
 export function depositRemaining(
   amountRequired: string | number | null | undefined,
   balance: string | number | null | undefined,
@@ -68,7 +68,7 @@ export function depositStatusHelp(
   const value = status ?? "";
 
   if (!isDepositStatus(value)) {
-    return `This rider’s security deposit is ${required}. ${keptTarget} is kept by the company. ${refundableTarget} can be refunded later.`;
+    return `This rental’s security deposit is ${required}. ${keptTarget} is kept by the company. ${refundableTarget} can be refunded later.`;
   }
 
   switch (value) {
@@ -117,13 +117,19 @@ export function depositLedgerDirectionLabel(direction: string) {
   }
 }
 
-/** Backend: assign/deploy only IDLE vehicles whose current base location is this hub. */
+/** Backend: assign/deploy only active IDLE vehicles whose current base location is this hub. */
 export function idleVehiclesAtHub(vehicles: Vehicle[], hubId: string) {
   if (!hubId) return [];
   return vehicles.filter(
     (vehicle) =>
-      vehicle.status === "IDLE" && vehicle.baseLocationId === hubId,
+      vehicle.isActive &&
+      vehicle.status === "IDLE" &&
+      vehicle.baseLocationId === hubId,
   );
+}
+
+export function isClosedRental(status: string) {
+  return status === "COMPLETED" || status === "TERMINATED" || status === "CANCELLED";
 }
 
 const MS_DAY = 86_400_000;

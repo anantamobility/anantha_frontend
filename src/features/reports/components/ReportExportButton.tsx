@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError, notifySuccess } from "@/features/shared/utils/notify";
 import type { DateRangeValue } from "@/features/shared/utils/dateRange";
-import { downloadReportCsv } from "../api/reports.api";
+import { buildReportParams, downloadReportCsv } from "../api/reports.api";
 import type { ReportFilterKey, ReportTypeId } from "../constants";
 
 type ReportExportButtonProps = {
@@ -23,14 +23,7 @@ export function ReportExportButton({
   const onExport = async () => {
     setLoading(true);
     try {
-      await downloadReportCsv(type, {
-        search: search || undefined,
-        startDate: dateRange.start || undefined,
-        endDate: dateRange.end || undefined,
-        ...Object.fromEntries(
-          Object.entries(filters).filter(([, value]) => Boolean(value)),
-        ),
-      });
+      await downloadReportCsv(type, buildReportParams(search, dateRange, filters));
       notifySuccess("CSV export started");
     } catch (error) {
       notifyError(getErrorMessage(error, "Failed to export CSV"));

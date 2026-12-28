@@ -2,25 +2,12 @@ import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
 import type { BatteryType, Vehicle } from "@/features/shared/entities";
 import { sanitizeImportRows } from "@/features/shared/utils/importRows";
+import { VEHICLE_IMPORT_DATE_FIELDS } from "../import/vehicleImportColumns";
 import type {
   VehicleImportCommitResponse,
   VehicleImportRow,
   VehicleImportValidateResponse,
 } from "./vehicleImport.types";
-
-const VEHICLE_IMPORT_DATE_FIELDS = [
-  "acquiredAt",
-  "dateOfPurchase",
-  "dateOfDelivery",
-  "dateOfRegistration",
-  "dateOfOperation",
-  "warrantyStartDate",
-  "warrantyEndDate",
-  "telematicsExpiryDate",
-  "emiDueDate",
-  "insuranceValidFrom",
-  "insuranceValidTo",
-];
 
 function prepareVehicleImportRows(rows: VehicleImportRow[]) {
   return sanitizeImportRows(

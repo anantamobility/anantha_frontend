@@ -120,7 +120,7 @@ export default function BatteriesPage() {
             batteryId: installTarget.id,
             vehicleId: payload.vehicleId,
             slot: payload.slot,
-            reason: payload.reason,
+            notes: payload.notes,
           });
           setInstallTarget(null);
         }}
@@ -140,11 +140,11 @@ export default function BatteriesPage() {
         }
         loading={removeMutation.isPending}
         onClose={() => setRemoveTarget(null)}
-        onRemove={async (reason) => {
+        onRemove={async (notes) => {
           if (!removeTarget?.activeMovement) return;
           await removeMutation.mutateAsync({
             id: removeTarget.activeMovement.id,
-            payload: reason ? { reason } : {},
+            payload: notes ? { notes } : {},
           });
           setRemoveTarget(null);
         }}

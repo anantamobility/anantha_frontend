@@ -1,6 +1,10 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
-import type { BatteryType, RateCard } from "@/features/shared/entities";
+import type {
+  BatteryType,
+  CollectionPeriod,
+  RateCard,
+} from "@/features/shared/entities";
 
 /**
  * Body keys accepted by backend createRateCardSchema / updateRateCardSchema (.strict()).
@@ -11,7 +15,7 @@ export type RateCardPayload = {
   code?: string;
   description?: string | null;
   rentalType?: "B2C" | "B2B" | null;
-  collectionPeriod?: "WEEKLY" | "MONTHLY";
+  collectionPeriod?: CollectionPeriod;
   dailyRate: string;
   weeklyRate?: string | null;
   monthlyRate?: string | null;
@@ -19,6 +23,10 @@ export type RateCardPayload = {
   terms?: unknown;
   isActive?: boolean;
 };
+
+export type RateCardUpdatePayload = Partial<
+  Omit<RateCardPayload, "code" | "isActive">
+>;
 
 const RATE_CARD_PAYLOAD_KEYS = [
   "name",
@@ -69,9 +77,11 @@ export async function createRateCard(
 
 export async function updateRateCard(
   id: string,
-  payload: Partial<RateCardPayload> | Record<string, unknown>,
+  payload: RateCardUpdatePayload,
 ) {
-  const body = pickRateCardPayloadKeys(payload as Record<string, unknown>);
+  const body = pickRateCardPayloadKeys(payload);
+  delete body.code;
+  delete body.isActive;
   const response = await apiClient.patch(`/ratecards/${id}`, body);
   return unwrapData<{ rateCard: RateCard }>(response.data).rateCard;
 }

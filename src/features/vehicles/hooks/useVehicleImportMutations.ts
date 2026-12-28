@@ -21,9 +21,8 @@ export function useVehicleImportMutations() {
 
   return {
     validateMutation: useMutation({
+      // Why: the dialog reports validation failures itself.
       mutationFn: (rows: VehicleImportRow[]) => validateVehicleImport(rows),
-      onError: (error) =>
-        notifyError(getErrorMessage(error, "Failed to validate import file")),
     }),
     importMutation: useMutation({
       mutationFn: (rows: VehicleImportRow[]) => importVehicles(rows),

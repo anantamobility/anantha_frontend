@@ -8,6 +8,7 @@ import {
   updateRateCard,
   updateRateCardStatus,
   type RateCardPayload,
+  type RateCardUpdatePayload,
 } from "../api/ratecards.api";
 import { rateCardKeys } from "./useRateCardsQuery";
 
@@ -30,7 +31,7 @@ export function useRateCardMutations() {
       onError: (e) => notifyError(getErrorMessage(e, "Failed to create rate card")),
     }),
     updateMutation: useMutation({
-      mutationFn: ({ id, payload }: { id: string; payload: Partial<RateCardPayload> }) =>
+      mutationFn: ({ id, payload }: { id: string; payload: RateCardUpdatePayload }) =>
         updateRateCard(id, payload),
       onSuccess: async () => {
         await invalidate(queryClient);

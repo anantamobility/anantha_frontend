@@ -1,6 +1,18 @@
+import { normalizeImportEnum } from "@/features/shared/utils/importRows";
 import { getRiderImportHeaderMap } from "./riderImportColumns";
 
 export type RiderImportParsedRow = Record<string, string | null>;
+
+const ENUM_FIELDS = new Set(["rentalType", "b2cMode", "b2bRiderMgmt", "gender"]);
+const UPPERCASE_FIELDS = new Set(["panNumber", "bankIfsc"]);
+const PHONE_FIELDS = new Set(["phoneNumber", "emergencyContactPhone"]);
+
+function normalizeValue(field: string, value: string): string {
+  if (ENUM_FIELDS.has(field)) return normalizeImportEnum(value);
+  if (UPPERCASE_FIELDS.has(field)) return value.toUpperCase();
+  if (PHONE_FIELDS.has(field)) return value.replace(/[\s-]/g, "");
+  return value;
+}
 
 function normalizeRowKeys(
   row: Record<string, unknown>,
@@ -20,7 +32,7 @@ function normalizeRowKeys(
       continue;
     }
 
-    normalized[field] = String(value).trim();
+    normalized[field] = normalizeValue(field, String(value).trim());
   }
 
   return normalized;

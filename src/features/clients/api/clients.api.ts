@@ -16,6 +16,10 @@ export type ClientPayload = {
   isActive?: boolean;
 };
 
+export type ClientUpdatePayload = Partial<
+  Omit<ClientPayload, "clientCode" | "isActive">
+>;
+
 export type ClientStatusPayload = {
   isActive: boolean;
   reason?: string;
@@ -59,7 +63,7 @@ export async function createClient(payload: ClientPayload) {
   return unwrapData<{ client: Client }>(response.data).client;
 }
 
-export async function updateClient(id: string, payload: Partial<ClientPayload>) {
+export async function updateClient(id: string, payload: ClientUpdatePayload) {
   const response = await apiClient.patch(`/clients/${id}`, payload);
   return unwrapData<{ client: Client }>(response.data).client;
 }

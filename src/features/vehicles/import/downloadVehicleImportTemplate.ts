@@ -1,4 +1,8 @@
-import { VEHICLE_IMPORT_COLUMNS } from "./vehicleImportColumns";
+import { buildImportInstructions } from "@/features/shared/utils/importRows";
+import {
+  getVehicleImportAllowed,
+  VEHICLE_IMPORT_COLUMNS,
+} from "./vehicleImportColumns";
 
 function buildTemplateRows(): string[][] {
   const headers = VEHICLE_IMPORT_COLUMNS.map((c) => c.header);
@@ -44,5 +48,16 @@ export async function downloadVehicleImportTemplateXlsx(): Promise<void> {
   const worksheet = XLSX.utils.aoa_to_sheet([headers, exampleRow]);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Template");
+  const instructions = buildImportInstructions(
+    VEHICLE_IMPORT_COLUMNS.map((col) => ({
+      ...col,
+      allowed: getVehicleImportAllowed(col),
+    })),
+  );
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(instructions),
+    "Instructions",
+  );
   XLSX.writeFile(workbook, "vehicles-import-template.xlsx");
 }

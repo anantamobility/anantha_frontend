@@ -30,6 +30,8 @@ type RentalPayStatementsSectionProps = {
   depositId: string;
   canWrite: boolean;
   rentalType: string;
+  b2cMode?: string | null;
+  rentalStatus: string;
 };
 
 export function RentalPayStatementsSection({
@@ -39,6 +41,8 @@ export function RentalPayStatementsSection({
   depositId,
   canWrite,
   rentalType,
+  b2cMode,
+  rentalStatus,
 }: RentalPayStatementsSectionProps) {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [statementId, setStatementId] = useState<string | null>(null);
@@ -87,11 +91,13 @@ export function RentalPayStatementsSection({
     [],
   );
 
-  if (rentalType !== "B2C") {
+  const canGenerate = rentalType === "B2C" && b2cMode === "AML_RIDER";
+
+  if (!canGenerate && statements.length === 0) {
     return (
       <FormSection title="Pay statements">
         <p className="text-sm text-muted-foreground">
-          Pay statements are only generated for B2C rentals.
+          Pay statements are only generated for AML rider rentals.
         </p>
       </FormSection>
     );
@@ -104,7 +110,7 @@ export function RentalPayStatementsSection({
           <p className="text-xs text-muted-foreground">
             Statements for this rental.
           </p>
-          {canWrite ? (
+          {canWrite && canGenerate ? (
             <button
               type="button"
               className="btn-primary py-1.5"
@@ -134,6 +140,7 @@ export function RentalPayStatementsSection({
         rentalId={rentalId}
         rentalLabel={rentalLabel}
         depositId={depositId}
+        rentalStatus={rentalStatus}
         onClose={() => setGenerateOpen(false)}
         onGenerated={(id) => setStatementId(id)}
       />

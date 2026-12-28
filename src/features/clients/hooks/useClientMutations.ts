@@ -12,6 +12,7 @@ import {
   type ClientContractPayload,
   type ClientPayload,
   type ClientStatusPayload,
+  type ClientUpdatePayload,
 } from "../api/clients.api";
 import { clientKeys } from "./useClientsQuery";
 
@@ -41,7 +42,7 @@ export function useClientMutations() {
         payload,
       }: {
         id: string;
-        payload: Partial<ClientPayload>;
+        payload: ClientUpdatePayload;
       }) => updateClient(id, payload),
       onSuccess: async () => {
         await invalidate(queryClient);

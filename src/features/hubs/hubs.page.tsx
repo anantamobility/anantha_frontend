@@ -44,6 +44,14 @@ const EMPTY_FORM = {
   address: { ...EMPTY_ADDRESS },
 };
 
+// Why: the backend state list spells this territory without the last "and".
+const DNHDD_LABEL = "Dadra and Nagar Haveli and Daman and Diu";
+const DNHDD_API = "Dadra and Nagar Haveli and Daman Diu";
+
+function hubStateLabel(state: string) {
+  return state.trim().toLowerCase() === DNHDD_API.toLowerCase() ? DNHDD_LABEL : state;
+}
+
 export default function HubsPage() {
   const { canManageMasterData } = useRbac();
   const [page, setPage] = useState(1);
@@ -71,7 +79,7 @@ export default function HubsPage() {
       setForm({
         name: detail.name,
         city: detail.city,
-        state: detail.state,
+        state: hubStateLabel(detail.state),
         contactPhone: detail.contactPhone ?? "",
         contactEmail: detail.contactEmail ?? "",
         isActive: detail.isActive,
@@ -90,7 +98,7 @@ export default function HubsPage() {
       {
         id: "location",
         header: "Location",
-        cell: (row) => `${row.city}, ${row.state}`,
+        cell: (row) => `${row.city}, ${hubStateLabel(row.state)}`,
       },
       {
         id: "contact",
@@ -151,7 +159,7 @@ export default function HubsPage() {
     const payload = {
       name: form.name.trim(),
       city: form.city.trim(),
-      state: form.state.trim(),
+      state: form.state === DNHDD_LABEL ? DNHDD_API : form.state.trim(),
       address: addressPayload(form.address),
       contactPhone: emptyToNull(form.contactPhone),
       contactEmail: emptyToNull(form.contactEmail),

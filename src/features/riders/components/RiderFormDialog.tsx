@@ -295,7 +295,7 @@ export function RiderFormDialog({
           </Field>
           <Field
             label="Security deposit amount"
-            hint="The server splits this total into a kept amount and a refundable amount. Staff collect it when creating or managing the rental."
+            hint="Each rental gets its own deposit for this amount. The server splits it into a kept amount and a refundable amount."
           >
             <p className="text-sm">
               {editing
@@ -449,6 +449,18 @@ export function RiderFormDialog({
                 className={inputClass}
                 value={form.branch}
                 onChange={(e) => onFormChange((p) => ({ ...p, branch: e.target.value }))}
+              />
+            </Field>
+            <Field label="IFSC">
+              <input
+                className={inputClass}
+                value={form.bankIfsc}
+                onChange={(e) =>
+                  onFormChange((p) => ({ ...p, bankIfsc: e.target.value.toUpperCase() }))
+                }
+                maxLength={11}
+                pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"
+                title="e.g. HDFC0001234"
               />
             </Field>
           </div>

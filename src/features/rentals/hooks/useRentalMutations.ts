@@ -7,8 +7,8 @@ import {
   createRental,
   createRentalDepositShortfall,
   generateRentalDues,
-  receiveRiderDeposit,
-  refundRiderDeposit,
+  receiveRentalDeposit,
+  refundRentalDeposit,
   setRentalDueWaiver,
   type CloseRentalPayload,
   type CreateCollectionPayload,
@@ -23,7 +23,6 @@ import { rentalKeys } from "./useRentalsQuery";
 async function invalidateAll(
   queryClient: ReturnType<typeof useQueryClient>,
   rentalId?: string,
-  riderId?: string,
 ) {
   await queryClient.invalidateQueries({ queryKey: rentalKeys.all });
   const tasks: Promise<unknown>[] = [];
@@ -34,13 +33,7 @@ async function invalidateAll(
       queryClient.invalidateQueries({
         queryKey: rentalKeys.collections(rentalId),
       }),
-    );
-  }
-  if (riderId) {
-    tasks.push(
-      queryClient.invalidateQueries({
-        queryKey: rentalKeys.riderDeposit(riderId),
-      }),
+      queryClient.invalidateQueries({ queryKey: rentalKeys.deposit(rentalId) }),
     );
   }
   tasks.push(
@@ -123,15 +116,14 @@ export function useRentalMutations() {
     }),
     receiveDepositMutation: useMutation({
       mutationFn: ({
-        riderId,
+        rentalId,
         payload,
       }: {
-        riderId: string;
-        rentalId?: string;
+        rentalId: string;
         payload: ReceiveDepositPayload;
-      }) => receiveRiderDeposit(riderId, payload),
+      }) => receiveRentalDeposit(rentalId, payload),
       onSuccess: async (_data, variables) => {
-        await invalidateAll(queryClient, variables.rentalId, variables.riderId);
+        await invalidateAll(queryClient, variables.rentalId);
         notifySuccess("Deposit received");
       },
       onError: (error) =>
@@ -139,15 +131,14 @@ export function useRentalMutations() {
     }),
     refundDepositMutation: useMutation({
       mutationFn: ({
-        riderId,
+        rentalId,
         payload,
       }: {
-        riderId: string;
-        rentalId?: string;
+        rentalId: string;
         payload: RefundDepositPayload;
-      }) => refundRiderDeposit(riderId, payload),
+      }) => refundRentalDeposit(rentalId, payload),
       onSuccess: async (_data, variables) => {
-        await invalidateAll(queryClient, variables.rentalId, variables.riderId);
+        await invalidateAll(queryClient, variables.rentalId);
         notifySuccess("Deposit refunded");
       },
       onError: (error) =>

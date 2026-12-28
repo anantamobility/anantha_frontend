@@ -22,7 +22,7 @@ export function useAuditLogsListQuery(
         page,
         limit,
         search: search || undefined,
-        resource: resource || undefined,
+        resource: resource.trim() || undefined,
       }),
     enabled: !!accessToken,
   });

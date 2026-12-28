@@ -38,11 +38,11 @@ export type BatteryInstallPayload = {
   batteryId: string;
   vehicleId: string;
   slot: 1 | 2;
-  reason?: string;
+  notes?: string;
 };
 
 export type BatteryRemovePayload = {
-  reason?: string;
+  notes?: string;
 };
 
 export type BatteryMovement = {
@@ -55,7 +55,7 @@ export type BatteryMovement = {
   endDate?: string | null;
   installedById?: string | null;
   removedById?: string | null;
-  reason?: string | null;
+  notes?: string | null;
   createdAt?: string;
   updatedAt?: string;
   battery: {

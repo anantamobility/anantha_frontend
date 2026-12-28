@@ -11,11 +11,8 @@ import { EMPTY_CREATE, type RentalCreateFormState } from "./constants";
 import { useRentalDetailQueries } from "./hooks/useRentalDetailQueries";
 import { useRentalFormLookups } from "./hooks/useRentalFormLookups";
 import { useRentalMutations } from "./hooks/useRentalMutations";
-import {
-  useRentalsListQuery,
-  useRiderDepositQuery,
-} from "./hooks/useRentalsQuery";
-import { depositRemaining, moneyNumber } from "./utils";
+import { useRentalsListQuery } from "./hooks/useRentalsQuery";
+import { moneyNumber } from "./utils";
 
 export default function RentalsPage() {
   const { canWrite } = useRbac();
@@ -30,9 +27,6 @@ export default function RentalsPage() {
   const detailQueries = useRentalDetailQueries(detailId);
   const { clientsQuery, hubsQuery, ridersQuery, rateCardsQuery } =
     useRentalFormLookups(formOpen);
-  const riderDepositQuery = useRiderDepositQuery(
-    formOpen && form.riderId ? form.riderId : null,
-  );
   const {
     createMutation,
     shortfallMutation,
@@ -47,21 +41,18 @@ export default function RentalsPage() {
 
   const rentals = listQuery.data?.rentals ?? [];
   const pagination = listQuery.data?.pagination;
-  const remaining =
-    riderDepositQuery.data != null
-      ? depositRemaining(
-          riderDepositQuery.data.deposit.amountRequired,
-          riderDepositQuery.data.balance,
-        )
-      : null;
+  const selectedRider = ridersQuery.data?.riders?.find(
+    (rider) => rider.id === form.riderId,
+  );
+  const requiredDeposit = moneyNumber(selectedRider?.securityDepositAmount);
 
   useEffect(() => {
-    if (!formOpen || remaining == null) return;
+    if (!formOpen || requiredDeposit <= 0) return;
     setForm((prev) => {
       if (prev.depositAmount !== "") return prev;
-      return { ...prev, depositAmount: remaining.toFixed(2) };
+      return { ...prev, depositAmount: requiredDeposit.toFixed(2) };
     });
-  }, [formOpen, form.riderId, remaining]);
+  }, [formOpen, form.riderId, requiredDeposit]);
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,11 +60,7 @@ export default function RentalsPage() {
       notifyError("Rider is required");
       return;
     }
-    const selectedRider = ridersQuery.data?.riders?.find(
-      (rider) => rider.id === form.riderId,
-    );
-    const requiredDeposit = Number(selectedRider?.securityDepositAmount ?? 0);
-    if (!Number.isFinite(requiredDeposit) || requiredDeposit <= 0) {
+    if (requiredDeposit <= 0) {
       notifyError(
         "Rider has no security deposit set; set it before creating a rental",
       );
@@ -83,18 +70,13 @@ export default function RentalsPage() {
       notifyError("Client is required for B2B rentals");
       return;
     }
-    if (remaining == null) {
-      notifyError("Load the rider deposit before creating a rental");
-      return;
-    }
-
     const receivedNow = moneyNumber(form.depositAmount);
     if (receivedNow < 0) {
       notifyError("Deposit amount cannot be negative");
       return;
     }
-    if (receivedNow > remaining) {
-      notifyError("Security deposit receipt exceeds the remaining deposit amount");
+    if (receivedNow > requiredDeposit) {
+      notifyError("Security deposit receipt exceeds the required deposit amount");
       return;
     }
     if (receivedNow > 0 && !form.depositPaymentMethod) {
@@ -126,7 +108,7 @@ export default function RentalsPage() {
     };
 
     try {
-      if (receivedNow < remaining) {
+      if (receivedNow < requiredDeposit) {
         await shortfallMutation.mutateAsync({
           ...payload,
           reason: emptyToNull(form.depositReason) ?? undefined,
@@ -184,10 +166,7 @@ export default function RentalsPage() {
         hubsLoading={hubsQuery.isLoading}
         ridersLoading={ridersQuery.isLoading}
         rateCardsLoading={rateCardsQuery.isLoading}
-        depositView={riderDepositQuery.data ?? null}
-        depositRemainingAmount={remaining}
-        depositLoading={Boolean(form.riderId) && riderDepositQuery.isLoading}
-        depositError={Boolean(form.riderId) && riderDepositQuery.isError}
+        requiredDeposit={requiredDeposit}
         isPending={createMutation.isPending || shortfallMutation.isPending}
       />
 

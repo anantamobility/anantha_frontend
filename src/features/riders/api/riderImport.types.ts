@@ -20,7 +20,6 @@ export type RiderImportCommitRowResult = {
   ok: boolean;
   id?: string;
   phoneNumber?: string;
-  temporaryPassword?: string;
   errors?: string[];
 };
 

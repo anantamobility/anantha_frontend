@@ -115,10 +115,13 @@ export type Rider = {
   dateOfLastWorkingDay?: string | null;
   bankName?: string | null;
   branch?: string | null;
+  bankIfsc?: string | null;
   securityDepositAmount?: string | number | null;
   user?: RiderUser | null;
   createdAt?: string;
 };
+
+export type CollectionPeriod = "WEEKLY" | "FIFTEEN_DAYS" | "MONTHLY";
 
 export type RateCard = {
   id: string;
@@ -126,7 +129,7 @@ export type RateCard = {
   name: string;
   description?: string | null;
   rentalType?: string | null;
-  collectionPeriod?: "WEEKLY" | "MONTHLY" | string;
+  collectionPeriod?: CollectionPeriod | string;
   dailyRate: string | number;
   weeklyRate?: string | number | null;
   monthlyRate?: string | number | null;
@@ -181,7 +184,7 @@ export type Rental = {
   b2cMode?: string | null;
   b2bRiderMgmt?: string | null;
   status: string;
-  clientId: string;
+  clientId: string | null;
   riderId?: string | null;
   hubId: string;
   startDate: string;
@@ -208,7 +211,7 @@ export type RentalDue = {
   id: string;
   rentalId: string;
   status: string;
-  dueDate: string;
+  oldestUnpaidPeriodEnd: string;
   billedThrough?: string;
   amountDue?: string | number;
   amountCollected?: string | number;
@@ -243,8 +246,8 @@ export type Collection = {
   rentalDue?: {
     id: string;
     rentalId?: string;
-    periodStart?: string;
-    periodEnd?: string;
+    billedThrough?: string;
+    oldestUnpaidPeriodEnd?: string;
   } | null;
   createdAt?: string;
 };
@@ -258,7 +261,7 @@ export type DepositStatus =
 
 export type Deposit = {
   id: string;
-  riderId?: string;
+  rentalId?: string;
   amountRequired?: string | number;
   nonRefundableAmount?: string | number;
   refundableAmount?: string | number;

@@ -123,6 +123,37 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
   },
 ];
 
+export const VEHICLE_IMPORT_DATE_FIELDS = [
+  "acquiredAt",
+  "dateOfPurchase",
+  "dateOfDelivery",
+  "dateOfRegistration",
+  "dateOfOperation",
+  "warrantyStartDate",
+  "warrantyEndDate",
+  "telematicsExpiryDate",
+  "emiDueDate",
+  "insuranceValidFrom",
+  "insuranceValidTo",
+];
+
+const VEHICLE_IMPORT_ALLOWED: Record<string, string> = {
+  registrationNumber: "Up to 10 letters and digits, e.g. TS09AB1234",
+  year: `Whole number from 1900 to ${new Date().getFullYear() + 1}`,
+  batteryType: "SINGLE_BATTERY, DOUBLE_BATTERY",
+  batteryCapacity: "Whole number, 0 or more",
+  nominalRange: "Whole number, 0 or more",
+  tenurePeriod: "Whole number of months, 0 or more",
+};
+
+export function getVehicleImportAllowed(col: VehicleImportColumnDef): string {
+  if (VEHICLE_IMPORT_ALLOWED[col.field]) return VEHICLE_IMPORT_ALLOWED[col.field];
+  if (VEHICLE_IMPORT_DATE_FIELDS.includes(col.field)) return "YYYY-MM-DD";
+  if (col.coerce === "boolean") return "true, false";
+  if (col.coerce === "number") return "Number, 0 or more";
+  return "Text";
+}
+
 export function getVehicleImportHeaderMap(): Map<string, string> {
   const map = new Map<string, string>();
   for (const col of VEHICLE_IMPORT_COLUMNS) {

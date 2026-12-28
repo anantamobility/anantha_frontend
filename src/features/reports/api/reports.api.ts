@@ -1,4 +1,5 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
+import type { DateRangeValue } from "@/features/shared/utils/dateRange";
 import type { ReportTypeId } from "../constants";
 
 export type ReportColumn = {
@@ -45,6 +46,23 @@ export type ReportQueryParams = {
   rentalId?: string;
   spareId?: string;
 };
+
+/** Shared by the table and CSV export so both cover the same rows. */
+export function buildReportParams(
+  search: string,
+  dateRange: DateRangeValue,
+  filters: Record<string, string>,
+): ReportQueryParams {
+  return {
+    search: search || undefined,
+    startDate: dateRange.start || undefined,
+    // Why: the backend filters with lte endDate, so include the whole IST day.
+    endDate: dateRange.end ? `${dateRange.end}T23:59:59.999+05:30` : undefined,
+    ...Object.fromEntries(
+      Object.entries(filters).filter(([, value]) => Boolean(value)),
+    ),
+  };
+}
 
 function cleanParams(params: ReportQueryParams) {
   const next: Record<string, string | number> = {};

@@ -26,8 +26,20 @@ import {
 } from "./constants";
 import { useReportQuery } from "./hooks/useReportQuery";
 
+const ADDRESS_PARTS = ["line1", "line2", "city", "state", "postalCode", "country"];
+
+function formatAddress(value: Record<string, unknown>) {
+  const parts = ADDRESS_PARTS.map((part) => value[part]).filter(
+    (part): part is string => typeof part === "string" && part.trim() !== "",
+  );
+  return parts.join(", ") || "—";
+}
+
 function formatCell(key: string, value: unknown) {
   if (value === null || value === undefined || value === "") return "—";
+  if (key === "address" && typeof value === "object") {
+    return formatAddress(value as Record<string, unknown>);
+  }
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (isMoneyColumnKey(key) && (typeof value === "string" || typeof value === "number")) {
     return formatMoney(value);
@@ -63,6 +75,11 @@ export default function ReportsPage() {
   const report = reportQuery.data;
   const rows = report?.rows ?? [];
   const pagination = report?.pagination;
+  // Why: report rows have no reliable unique id across report types.
+  const rowKeys = useMemo(
+    () => new Map((report?.rows ?? []).map((row, index) => [row, String(index)])),
+    [report?.rows],
+  );
 
   const columns = useMemo<DataTableColumn<Record<string, unknown>>[]>(() => {
     const defs = report?.columns ?? [];
@@ -138,17 +155,7 @@ export default function ReportsPage() {
           <DataTable
             columns={columns}
             rows={rows}
-            rowKey={(row) =>
-              String(
-                row.id ??
-                  row.rentalNumber ??
-                  row.code ??
-                  row.registrationNumber ??
-                  row.employeeCode ??
-                  row.partNumber ??
-                  JSON.stringify(row),
-              )
-            }
+            rowKey={(row) => rowKeys.get(row) ?? JSON.stringify(row)}
             emptyTitle="No rows for this report"
             emptyDescription="Try widening the date range or clearing filters."
           />

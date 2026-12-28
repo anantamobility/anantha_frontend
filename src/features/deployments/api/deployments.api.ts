@@ -46,8 +46,8 @@ export type DeployOutPayload = {
 
 export type DeployInPayload = {
   inHubId: string;
-  endDate?: string;
   endOdometer?: number;
+  reason?: string;
 };
 
 export async function listDeployments(

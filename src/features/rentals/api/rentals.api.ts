@@ -254,35 +254,6 @@ export async function refundRentalDeposit(
   return unwrapData<unknown>(response.data);
 }
 
-export async function getRiderDeposit(riderId: string) {
-  const response = await apiClient.get(`/riders/${riderId}/deposit`);
-  return normalizeDepositView(unwrapData<DepositApiPayload>(response.data));
-}
-
-export async function receiveRiderDeposit(
-  riderId: string,
-  payload: ReceiveDepositPayload,
-) {
-  const response = await apiClient.post(
-    `/riders/${riderId}/deposit/receive`,
-    payload,
-    { headers: idempotencyHeaders() },
-  );
-  return unwrapData<unknown>(response.data);
-}
-
-export async function refundRiderDeposit(
-  riderId: string,
-  payload: RefundDepositPayload,
-) {
-  const response = await apiClient.post(
-    `/riders/${riderId}/deposit/refund`,
-    payload,
-    { headers: idempotencyHeaders() },
-  );
-  return unwrapData<unknown>(response.data);
-}
-
 export type DepositLedgerTransaction = {
   id: string;
   type: string;

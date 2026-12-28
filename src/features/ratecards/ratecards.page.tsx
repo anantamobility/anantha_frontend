@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
-import type { BatteryType, RateCard } from "@/features/shared/entities";
+import type {
+  BatteryType,
+  CollectionPeriod,
+  RateCard,
+} from "@/features/shared/entities";
 import {
   ConfirmDialog,
   DataTable,
@@ -27,6 +31,11 @@ import {
   formatBatteryType,
   isBatteryType,
 } from "@/features/shared/utils/batteryType";
+import {
+  COLLECTION_PERIODS,
+  formatCollectionPeriod,
+  isCollectionPeriod,
+} from "@/features/shared/utils/collectionPeriod";
 import { getErrorMessage } from "@/features/shared/api/client";
 import { notifyError } from "@/features/shared/utils/notify";
 import {
@@ -43,7 +52,7 @@ const EMPTY = {
   code: "",
   description: "",
   rentalType: "" as "" | "B2C" | "B2B",
-  collectionPeriod: "WEEKLY" as "WEEKLY" | "MONTHLY",
+  collectionPeriod: "WEEKLY" as CollectionPeriod,
   dailyRate: "250",
   weeklyRate: "1500",
   monthlyRate: "",
@@ -128,7 +137,9 @@ export default function RateCardsPage() {
         description: detail.description ?? "",
         rentalType: (detail.rentalType as "B2C" | "B2B") || "",
         collectionPeriod:
-          detail.collectionPeriod === "MONTHLY" ? "MONTHLY" : "WEEKLY",
+          detail.collectionPeriod && isCollectionPeriod(detail.collectionPeriod)
+            ? detail.collectionPeriod
+            : "WEEKLY",
         dailyRate: String(detail.dailyRate),
         weeklyRate: String(detail.weeklyRate ?? ""),
         monthlyRate: String(detail.monthlyRate ?? ""),
@@ -157,7 +168,7 @@ export default function RateCardsPage() {
       {
         id: "period",
         header: "Period",
-        cell: (row) => row.collectionPeriod || "WEEKLY",
+        cell: (row) => formatCollectionPeriod(row.collectionPeriod),
       },
       {
         id: "daily",
@@ -376,20 +387,30 @@ export default function RateCardsPage() {
                   <option value="B2B">B2B</option>
                 </select>
               </Field>
-              <Field label="Collection period">
+              <Field
+                label="Collection period"
+                hint={
+                  form.collectionPeriod === "FIFTEEN_DAYS"
+                    ? "Each 15-day period is billed at 15 times the daily rate."
+                    : undefined
+                }
+              >
                 <select
                   className={inputClass}
                   value={form.collectionPeriod}
                   onChange={(e) =>
                     setForm((p) => ({
                       ...p,
-                      collectionPeriod: e.target.value as "WEEKLY" | "MONTHLY",
+                      collectionPeriod: e.target.value as CollectionPeriod,
                     }))
                   }
                   required
                 >
-                  <option value="WEEKLY">Weekly</option>
-                  <option value="MONTHLY">Monthly</option>
+                  {COLLECTION_PERIODS.map((period) => (
+                    <option key={period} value={period}>
+                      {formatCollectionPeriod(period)}
+                    </option>
+                  ))}
                 </select>
               </Field>
               <Field label="Battery type *">

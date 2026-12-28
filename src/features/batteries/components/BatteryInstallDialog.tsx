@@ -25,7 +25,7 @@ type BatteryInstallDialogProps = {
   onInstall: (payload: {
     vehicleId: string;
     slot: BatterySlot;
-    reason?: string;
+    notes?: string;
   }) => Promise<void>;
 };
 
@@ -54,14 +54,14 @@ export function BatteryInstallDialog({
   const [search, setSearch] = useState("");
   const [vehicleId, setVehicleId] = useState("");
   const [slot, setSlot] = useState<"" | BatterySlot>("");
-  const [reason, setReason] = useState("");
+  const [notes, setNotes] = useState("");
   const vehiclesQuery = useVehiclesQuery(
     { search: search || undefined },
     !!battery,
   );
   const vehicleDetailQuery = useVehicleDetailQuery(vehicleId, !!vehicleId);
   const vehicles = (vehiclesQuery.data?.vehicles ?? []).filter(
-    (vehicle) => vehicle.isActive,
+    (vehicle) => vehicle.isActive && vehicle.status !== "DEPLOYED",
   );
   const detail = vehicleDetailQuery.data;
   const occupiedSlots = useMemo(
@@ -76,7 +76,7 @@ export function BatteryInstallDialog({
       setSearch("");
       setVehicleId("");
       setSlot("");
-      setReason("");
+      setNotes("");
     }
   }, [battery]);
 
@@ -102,7 +102,7 @@ export function BatteryInstallDialog({
           await onInstall({
             vehicleId,
             slot,
-            reason: reason.trim() || undefined,
+            notes: notes.trim() || undefined,
           });
         }}
       >
@@ -128,7 +128,7 @@ export function BatteryInstallDialog({
                   ? "Loading vehicles…"
                   : vehicles.length
                     ? "Select vehicle"
-                    : "No active vehicles"}
+                    : "No available vehicles"}
               </option>
               {vehicles.map((vehicle) => (
                 <option key={vehicle.id} value={vehicle.id}>
@@ -137,6 +137,10 @@ export function BatteryInstallDialog({
               ))}
             </select>
           </Field>
+          <p className="text-helper">
+            Deployed vehicles are hidden. Deploy them in before installing a
+            battery.
+          </p>
           {vehicleId ? (
             vehicleDetailQuery.isLoading ? (
               <p className="text-helper">Loading vehicle slots…</p>
@@ -188,8 +192,8 @@ export function BatteryInstallDialog({
           <Field label="Notes">
             <input
               className={inputClass}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
               maxLength={500}
             />
           </Field>

@@ -42,5 +42,7 @@ export function useVehicleDetailQuery(id: string, enabled = true) {
     queryKey: vehicleEntityKeys.detail(id),
     queryFn: () => fetchVehicle(id),
     enabled: !!accessToken && enabled && !!id,
+    // Why: battery slot occupancy changes with each install or remove.
+    staleTime: 0,
   });
 }

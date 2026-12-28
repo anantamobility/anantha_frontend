@@ -220,7 +220,7 @@ export default function VehiclesPage() {
             const notes = removeBatteryNotes.trim();
             await removeMutation.mutateAsync({
               id: removeBatteryTarget.id,
-              payload: notes ? { reason: notes } : {},
+              payload: notes ? { notes } : {},
             });
             await Promise.all([
               queryClient.invalidateQueries({ queryKey: vehicleKeys.all }),

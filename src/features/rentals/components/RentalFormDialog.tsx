@@ -9,10 +9,9 @@ import {
 import type { Client, Hub, RateCard, Rider } from "@/features/shared/entities";
 import { formatMoney } from "@/features/shared/utils/money";
 import { formatBatteryType } from "@/features/shared/utils/batteryType";
-import type { RentalDepositView } from "../api/rentals.api";
+import { formatCollectionPeriod } from "@/features/shared/utils/collectionPeriod";
 import type { RentalCreateFormState } from "../constants";
 import { moneyNumber } from "../utils";
-import { SecurityDepositSummary } from "./SecurityDepositSummary";
 
 type Props = {
   open: boolean;
@@ -28,10 +27,7 @@ type Props = {
   hubsLoading: boolean;
   ridersLoading: boolean;
   rateCardsLoading: boolean;
-  depositView: RentalDepositView | null;
-  depositRemainingAmount: number | null;
-  depositLoading: boolean;
-  depositError: boolean;
+  requiredDeposit: number;
   isPending: boolean;
 };
 
@@ -56,6 +52,10 @@ function asB2bRiderMgmt(
   return value === "AML_MANAGED" ? "AML_MANAGED" : "CLIENT_MANAGED";
 }
 
+function rateCardFits(card: RateCard | undefined, rentalType: string) {
+  return !!card && (!card.rentalType || !rentalType || card.rentalType === rentalType);
+}
+
 export function RentalFormDialog({
   open,
   form,
@@ -70,10 +70,7 @@ export function RentalFormDialog({
   hubsLoading,
   ridersLoading,
   rateCardsLoading,
-  depositView,
-  depositRemainingAmount,
-  depositLoading,
-  depositError,
+  requiredDeposit,
   isPending,
 }: Props) {
   const selectedClient = clients.find((c) => c.id === form.clientId) ?? null;
@@ -83,13 +80,11 @@ export function RentalFormDialog({
 
   const riderLocked = Boolean(form.riderId);
   const depositAmount = moneyNumber(form.depositAmount);
-  const isShortfall =
-    depositRemainingAmount != null && depositAmount < depositRemainingAmount;
+  const isShortfall = requiredDeposit > 0 && depositAmount < requiredDeposit;
 
+  const activeRiders = riders.filter((rider) => rider.status === "ACTIVE");
   const matchingRateCards = rateCards.filter(
-    (c) =>
-      c.isActive !== false &&
-      (!form.rentalType || c.rentalType === form.rentalType),
+    (c) => c.isActive !== false && rateCardFits(c, form.rentalType),
   );
 
   function applyRider(riderId: string) {
@@ -123,12 +118,12 @@ export function RentalFormDialog({
       clientId:
         rentalType === "B2C" ? "" : (rider.clientId ?? prev.clientId),
       // Why: rate card must match rental type; clear when type changes.
-      rateCardId:
-        prev.rateCardId &&
-        rateCards.find((c) => c.id === prev.rateCardId)?.rentalType ===
-          rentalType
-          ? prev.rateCardId
-          : "",
+      rateCardId: rateCardFits(
+        rateCards.find((c) => c.id === prev.rateCardId),
+        rentalType,
+      )
+        ? prev.rateCardId
+        : "",
     }));
   }
 
@@ -151,9 +146,13 @@ export function RentalFormDialog({
               required
             >
               <option value="">
-                {ridersLoading ? "Loading riders…" : "Select rider"}
+                {ridersLoading
+                  ? "Loading riders…"
+                  : activeRiders.length
+                    ? "Select rider"
+                    : "No active riders"}
               </option>
-              {riders.map((rider) => (
+              {activeRiders.map((rider) => (
                 <option key={rider.id} value={rider.id}>
                   {rider.fullName}
                   {rider.user?.phoneNumber
@@ -201,7 +200,12 @@ export function RentalFormDialog({
                     setForm((prev) => ({
                       ...prev,
                       rentalType,
-                      rateCardId: "",
+                      rateCardId: rateCardFits(
+                        rateCards.find((c) => c.id === prev.rateCardId),
+                        rentalType,
+                      )
+                        ? prev.rateCardId
+                        : "",
                       clientId: rentalType === "B2C" ? "" : prev.clientId,
                     }));
                   }}
@@ -323,7 +327,7 @@ export function RentalFormDialog({
               </option>
               {matchingRateCards.map((card) => (
                 <option key={card.id} value={card.id}>
-                  {card.name} · {card.collectionPeriod ?? "WEEKLY"}
+                  {card.name} · {formatCollectionPeriod(card.collectionPeriod)}
                   {card.batteryType
                     ? ` · ${formatBatteryType(card.batteryType)}`
                     : ""}
@@ -333,7 +337,9 @@ export function RentalFormDialog({
           </Field>
           {selectedRateCard ? (
             <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
-              <p>Period: {selectedRateCard.collectionPeriod ?? "WEEKLY"}</p>
+              <p>
+                Period: {formatCollectionPeriod(selectedRateCard.collectionPeriod)}
+              </p>
               <p>Battery: {formatBatteryType(selectedRateCard.batteryType)}</p>
               <p>
                 Daily {formatMoney(selectedRateCard.dailyRate)} · Weekly{" "}
@@ -377,27 +383,27 @@ export function RentalFormDialog({
         <FormSection title="Security deposit">
           {!form.riderId ? (
             <p className="text-sm text-muted-foreground">
-              Select a rider to see how much deposit is required, how much is
-              already held, and how much to collect now.
+              Select a rider to see the deposit required for this rental.
             </p>
-          ) : depositLoading ? (
-            <p className="text-sm text-muted-foreground">Loading deposit…</p>
-          ) : depositError || !depositView ? (
+          ) : requiredDeposit <= 0 ? (
             <p className="text-sm text-muted-foreground">
-              Could not load this rider’s deposit. Set the security deposit on
-              the rider before creating a rental.
+              This rider has no security deposit amount set.
             </p>
           ) : (
             <div className="space-y-3">
-              <SecurityDepositSummary view={depositView} />
+              <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                <p className="font-medium">
+                  Required for this rental: {formatMoney(requiredDeposit)}
+                </p>
+                <p className="text-muted-foreground">
+                  Every rental starts its own security deposit. The server
+                  splits it into a kept amount and a refundable amount.
+                </p>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field
                   label="Amount received now"
-                  hint={
-                    depositRemainingAmount != null && depositRemainingAmount > 0
-                      ? `Collect up to ${formatMoney(depositRemainingAmount)} to complete the deposit. A smaller amount sends this rental for ADMIN approval.`
-                      : "The required deposit is already held. Enter 0 unless you need to record another receipt."
-                  }
+                  hint={`Collect ${formatMoney(requiredDeposit)} to create the rental directly. A smaller amount sends this rental for ADMIN approval.`}
                 >
                   <input
                     className={inputClass}
@@ -472,8 +478,8 @@ export function RentalFormDialog({
               {isShortfall ? (
                 <>
                   <p className="text-sm text-muted-foreground">
-                    This amount is less than the{" "}
-                    {formatMoney(depositRemainingAmount)} still to collect.
+                    This amount is less than the required{" "}
+                    {formatMoney(requiredDeposit)}.
                     Submitting asks an ADMIN to approve the shortfall. The
                     rental is created only after that approval.
                   </p>

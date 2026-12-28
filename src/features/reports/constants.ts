@@ -98,10 +98,11 @@ export const RESPONSIBLE_PARTIES = [
 
 const MONEY_KEY =
   /amount|rate|cost|value|deposit|due|collected|outstanding|price/i;
-const DATE_KEY = /At$|Date$|date$|createdAt|updatedAt|onboardedAt/;
+const DATE_KEY =
+  /At$|Date$|date$|createdAt|updatedAt|onboardedAt|^downtime(Start|End)$/;
 
 export function isMoneyColumnKey(key: string) {
-  return MONEY_KEY.test(key);
+  return !key.endsWith("Count") && MONEY_KEY.test(key);
 }
 
 export function isDateColumnKey(key: string) {

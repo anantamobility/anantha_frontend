@@ -85,7 +85,10 @@ export default function StaffPage() {
     department: emptyToNull(form.department),
     hubId: form.hubId || null,
     jobTitle: emptyToNull(form.jobTitle),
-    status: form.status,
+    // Why: staff can hold statuses (e.g. ONBOARDING) the update schema rejects.
+    status: ["ACTIVE", "INACTIVE", "SUSPENDED"].includes(form.status)
+      ? form.status
+      : undefined,
     alternatePhone: emptyToNull(form.alternatePhone),
     address: addressPayload(form.address),
     emergencyContactName: emptyToNull(form.emergencyContactName),

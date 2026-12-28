@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { EntityFormDialog } from "@/features/shared/components/common";
 import { getErrorMessage } from "@/features/shared/api/client";
+import { importSchemaErrorResult } from "@/features/shared/utils/importRows";
 import { notifyError } from "@/features/shared/utils/notify";
 import type {
   VehicleImportCommitResponse,
@@ -15,6 +16,7 @@ import {
   getVehicleImportAcceptTypes,
   parseVehicleImportFile,
 } from "../import/parseVehicleImportFile";
+import { VEHICLE_IMPORT_COLUMNS } from "../import/vehicleImportColumns";
 import { useVehicleImportMutations } from "../hooks/useVehicleImportMutations";
 
 type VehicleImportDialogProps = {
@@ -83,8 +85,17 @@ export function VehicleImportDialog({
       setFileName(file.name);
       setRows(parsed);
 
-      const result = await validateMutation.mutateAsync(parsed);
-      setValidateResult(result);
+      try {
+        setValidateResult(await validateMutation.mutateAsync(parsed));
+      } catch (error) {
+        const schemaResult = importSchemaErrorResult(
+          getErrorMessage(error, ""),
+          VEHICLE_IMPORT_COLUMNS,
+          parsed.length,
+        );
+        if (!schemaResult) throw error;
+        setValidateResult(schemaResult);
+      }
     } catch (error) {
       setFileName(null);
       setRows([]);
@@ -159,8 +170,9 @@ export function VehicleImportDialog({
           and{" "}
           <span className="font-medium text-foreground">Battery Type</span>{" "}
           (SINGLE_BATTERY or DOUBLE_BATTERY). Vehicles import unassigned —
-          assign them to a hub afterwards.
-          Status is set to IDLE by the server. Max 500 rows.
+          assign them to a hub afterwards. Install batteries separately from
+          the Batteries page before deploy-out. Status is set to IDLE by the
+          server. Max 500 rows.
         </p>
 
         <div className="flex flex-wrap gap-2">

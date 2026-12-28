@@ -1,3 +1,5 @@
+import { normalizeVehicleRegistration } from "@/features/shared/utils/formValues";
+import { normalizeImportEnum } from "@/features/shared/utils/importRows";
 import {
   getVehicleImportCoerceMap,
   getVehicleImportHeaderMap,
@@ -15,20 +17,30 @@ function coerceValue(
 ): string | number | boolean | null {
   if (value === null || value === "") return null;
 
+  const text = String(value).trim();
+  if (field === "registrationNumber") return normalizeVehicleRegistration(text);
+  if (field === "batteryType") {
+    const batteryType = normalizeImportEnum(text);
+    return batteryType === "SINGLE" || batteryType === "DOUBLE"
+      ? `${batteryType}_BATTERY`
+      : batteryType;
+  }
+
   const kind = coerceMap.get(field);
   if (!kind) {
-    return typeof value === "number" ? value : String(value).trim();
+    return typeof value === "number" ? value : text;
   }
 
+  // Why: unparseable values are kept so the backend reports them per row.
   if (kind === "number") {
-    const num = typeof value === "number" ? value : Number(String(value).trim());
-    return Number.isFinite(num) ? num : null;
+    const num = typeof value === "number" ? value : Number(text);
+    return Number.isFinite(num) ? num : text;
   }
 
-  const raw = String(value).trim().toLowerCase();
+  const raw = text.toLowerCase();
   if (["true", "1", "yes", "y"].includes(raw)) return true;
   if (["false", "0", "no", "n"].includes(raw)) return false;
-  return null;
+  return text;
 }
 
 function normalizeRowKeys(

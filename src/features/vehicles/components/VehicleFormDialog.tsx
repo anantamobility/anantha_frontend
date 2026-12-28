@@ -251,7 +251,9 @@ export function VehicleFormDialog({
                           Installed: {formatInstalledAt(row.startDate)}
                         </p>
                       </div>
-                      {canManageBatteries && onRemoveBattery ? (
+                      {canManageBatteries &&
+                      onRemoveBattery &&
+                      vehicle?.status !== "DEPLOYED" ? (
                         <button
                           type="button"
                           className="btn-ghost px-1 py-0.5 text-xs"
@@ -267,13 +269,20 @@ export function VehicleFormDialog({
               ) : (
                 <p className="text-helper">No batteries installed.</p>
               )}
-              <p className="text-helper">
-                Install a spare battery from the{" "}
-                <Link to="/batteries" className="underline">
-                  Batteries
-                </Link>{" "}
-                page.
-              </p>
+              {vehicle?.status === "DEPLOYED" ? (
+                <p className="text-helper">
+                  This vehicle is deployed. Deploy it in before installing or
+                  removing a battery.
+                </p>
+              ) : (
+                <p className="text-helper">
+                  Install a spare battery from the{" "}
+                  <Link to="/batteries" className="underline">
+                    Batteries
+                  </Link>{" "}
+                  page.
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-helper">

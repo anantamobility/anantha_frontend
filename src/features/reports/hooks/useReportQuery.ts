@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/shared/context/authContext";
 import type { DateRangeValue } from "@/features/shared/utils/dateRange";
-import { fetchReport, type ReportQueryParams } from "../api/reports.api";
+import { buildReportParams, fetchReport } from "../api/reports.api";
 import type { ReportTypeId } from "../constants";
 
 export const reportKeys = {
@@ -37,16 +37,7 @@ export function useReportQuery(
 ) {
   const { accessToken } = useAuth();
 
-  const params: ReportQueryParams = {
-    page,
-    limit,
-    search: search || undefined,
-    startDate: dateRange.start || undefined,
-    endDate: dateRange.end || undefined,
-    ...Object.fromEntries(
-      Object.entries(filters).filter(([, value]) => Boolean(value)),
-    ),
-  };
+  const params = { ...buildReportParams(search, dateRange, filters), page, limit };
 
   return useQuery({
     queryKey: reportKeys.list(type, page, limit, search, dateRange, filters),

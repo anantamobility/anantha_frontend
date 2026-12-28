@@ -131,10 +131,7 @@ export function ReportFiltersBar({
           label="Stock"
           value={filters.belowMinimum}
           onChange={(value) => onChange("belowMinimum", value)}
-          options={[
-            { value: "true", label: "Below minimum" },
-            { value: "false", label: "At/above minimum" },
-          ]}
+          options={[{ value: "true", label: "Below minimum" }]}
         />
       ) : null}
 

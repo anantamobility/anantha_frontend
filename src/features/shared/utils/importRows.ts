@@ -1,3 +1,58 @@
+/** "individual rider" -> "INDIVIDUAL_RIDER" */
+export function normalizeImportEnum(value: string): string {
+  return value.trim().toUpperCase().replace(/[\s-]+/g, "_");
+}
+
+export function buildImportInstructions(
+  columns: { header: string; required?: boolean; allowed?: string }[],
+): string[][] {
+  return [
+    ["Column", "Required", "Allowed values"],
+    ...columns.map((col) => [
+      col.header,
+      col.required ? "Yes" : "No",
+      col.allowed ?? "Text",
+    ]),
+  ];
+}
+
+/**
+ * Backend rejects the whole import body on schema errors as
+ * "rows.0.field: message; rows.2.field: message".
+ */
+export function parseImportSchemaErrors(
+  message: string,
+  columns: { field: string; header: string }[],
+): { rowIndex: number; errors: string[] }[] {
+  const headerByField = new Map(columns.map((col) => [col.field, col.header]));
+  const byRow = new Map<number, string[]>();
+  for (const issue of message.split(/; (?=rows\.\d+)/)) {
+    const match = issue.match(/^rows\.(\d+)(?:\.([^:]+))?: (.+)$/s);
+    if (!match) return [];
+    const rowIndex = Number(match[1]);
+    const field = match[2];
+    const label = field ? `${headerByField.get(field) ?? field}: ` : "";
+    const errors = byRow.get(rowIndex) ?? [];
+    errors.push(`${label}${match[3]}`);
+    byRow.set(rowIndex, errors);
+  }
+  return [...byRow].map(([rowIndex, errors]) => ({ rowIndex, errors }));
+}
+
+/** Nothing is importable until the schema errors are fixed. */
+export function importSchemaErrorResult(
+  message: string,
+  columns: { field: string; header: string }[],
+  total: number,
+) {
+  const errors = parseImportSchemaErrors(message, columns);
+  if (errors.length === 0) return null;
+  return {
+    summary: { total, valid: 0, invalid: errors.length },
+    results: errors.map((row) => ({ ...row, ok: false })),
+  };
+}
+
 /**
  * Strip empty/null import cells so Zod `.optional()` fields (non-nullable)
  * like vehicle `isActive` are omitted instead of sent as null.

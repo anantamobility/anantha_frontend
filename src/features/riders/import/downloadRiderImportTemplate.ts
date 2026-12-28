@@ -1,5 +1,5 @@
+import { buildImportInstructions } from "@/features/shared/utils/importRows";
 import { RIDER_IMPORT_COLUMNS } from "./riderImportColumns";
-import type { RiderImportCommitResponse } from "../api/riderImport.types";
 
 function buildTemplateRows(): string[][] {
   const headers = RIDER_IMPORT_COLUMNS.map((col) => col.header);
@@ -45,27 +45,10 @@ export async function downloadRiderImportTemplateXlsx(): Promise<void> {
   const worksheet = XLSX.utils.aoa_to_sheet([headers, exampleRow]);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Template");
-  XLSX.writeFile(workbook, "riders-import-template.xlsx");
-}
-
-/** One-time credentials export after successful rider import. */
-export function downloadRiderImportCredentialsCsv(
-  result: RiderImportCommitResponse,
-  nameByPhone: Map<string, string>,
-): void {
-  const created = result.results.filter(
-    (row) => row.ok && row.temporaryPassword && row.phoneNumber,
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(buildImportInstructions(RIDER_IMPORT_COLUMNS)),
+    "Instructions",
   );
-  if (created.length === 0) return;
-
-  const headers = ["Full Name", "Phone Number", "Temporary Password"];
-  const rows = created.map((row) => [
-    nameByPhone.get(row.phoneNumber!) ?? "",
-    row.phoneNumber!,
-    row.temporaryPassword!,
-  ]);
-
-  const csv = buildCsvContent(headers, rows);
-  const blob = new Blob([csv], { type: "text/csv" });
-  triggerDownload(blob, "rider-import-credentials.csv");
+  XLSX.writeFile(workbook, "riders-import-template.xlsx");
 }

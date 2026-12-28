@@ -38,6 +38,7 @@ type PayStatementGenerateDialogProps = {
   rentalId: string;
   rentalLabel: string;
   depositId: string;
+  rentalStatus: string;
   onClose: () => void;
   onGenerated: (statementId: string) => void;
 };
@@ -48,9 +49,11 @@ export function PayStatementGenerateDialog({
   rentalId,
   rentalLabel,
   depositId,
+  rentalStatus,
   onClose,
   onGenerated,
 }: PayStatementGenerateDialogProps) {
+  const canDeductDeposit = !!depositId && rentalStatus === "ACTIVE";
   const { generateMutation } = usePayStatementMutations();
   const duesQuery = useRentalDuesQuery(open ? rentalId : null);
   const outstanding = outstandingNumber(
@@ -92,11 +95,12 @@ export function PayStatementGenerateDialog({
           }
           const incompleteDeposit = form.manualDeductions.find(
             (row) =>
-              row.lineType === "DEPOSIT_DEDUCTION" && !row.depositId.trim(),
+              row.lineType === "DEPOSIT_DEDUCTION" &&
+              (!canDeductDeposit || !row.depositId.trim()),
           );
           if (incompleteDeposit) {
             notifyError(
-              "Selected rental has no deposit for deposit deductions",
+              "Deposit deductions need an active rental with a deposit",
             );
             return;
           }
@@ -117,10 +121,10 @@ export function PayStatementGenerateDialog({
               lineType: row.lineType,
               amount: row.amount.trim(),
               description: row.description.trim(),
+              rentalId,
               ...(row.lineType === "DEPOSIT_DEDUCTION"
                 ? { depositId: row.depositId.trim() }
                 : {}),
-              ...(row.lineType === "RENT_DEDUCTION" ? { rentalId } : {}),
             }));
           try {
             const result = await generateMutation.mutateAsync({
@@ -202,9 +206,9 @@ export function PayStatementGenerateDialog({
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
               Generate does not deduct rent automatically. Add a Rent line when
-              this statement should collect rent. Deposit deductions use this
-              rental’s rider deposit. Deposit deductions use only the refundable
-              amount.
+              this statement should collect rent. Deposit deductions add to
+              this rental’s deposit, up to the required total, while the
+              rental is active.
               {duesQuery.isLoading
                 ? " Loading outstanding due…"
                 : hasOpenDue
@@ -243,9 +247,12 @@ export function PayStatementGenerateDialog({
                       onChange={(e) => {
                         const nextType = e.target
                           .value as ManualDeductionLineType;
-                        if (nextType === "DEPOSIT_DEDUCTION" && !depositId) {
+                        if (
+                          nextType === "DEPOSIT_DEDUCTION" &&
+                          !canDeductDeposit
+                        ) {
                           notifyError(
-                            "No deposit available for this rider/rental",
+                            "Deposit deductions need an active rental with a deposit",
                           );
                           return;
                         }
@@ -275,7 +282,10 @@ export function PayStatementGenerateDialog({
                       <option value="RENT_DEDUCTION" disabled={!hasOpenDue}>
                         Rent
                       </option>
-                      <option value="DEPOSIT_DEDUCTION" disabled={!depositId}>
+                      <option
+                        value="DEPOSIT_DEDUCTION"
+                        disabled={!canDeductDeposit}
+                      >
                         Deposit
                       </option>
                     </select>

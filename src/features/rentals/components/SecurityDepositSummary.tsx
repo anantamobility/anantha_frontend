@@ -60,7 +60,7 @@ export function SecurityDepositSummary({ view }: SecurityDepositSummaryProps) {
         <SummaryItem
           label="Held now"
           value={formatMoney(view.balance)}
-          hint="What the company currently holds for this rider."
+          hint="What the company currently holds for this rental."
         />
         <SummaryItem
           label="Still to collect"

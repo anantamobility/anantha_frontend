@@ -30,6 +30,10 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const search = config.params?.search;
+  if (typeof search === "string") {
+    config.params = { ...config.params, search: search.trim() || undefined };
+  }
   return config;
 });
 

@@ -44,7 +44,6 @@ export type DepositFormState = typeof INITIAL_DEPOSIT_FORM;
 
 export const INITIAL_DEPLOY_OUT_FORM = {
   vehicleId: "",
-  outHubId: "",
   reason: "",
   startOdometer: "",
 };
@@ -54,6 +53,7 @@ export type DeployOutFormState = typeof INITIAL_DEPLOY_OUT_FORM;
 export const INITIAL_DEPLOY_IN_FORM = {
   inHubId: "",
   endOdometer: "",
+  reason: "",
 };
 
 export type DeployInFormState = typeof INITIAL_DEPLOY_IN_FORM;

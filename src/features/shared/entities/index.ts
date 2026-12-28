@@ -7,6 +7,7 @@ export type {
   Rider,
   RiderUser,
   RateCard,
+  CollectionPeriod,
   Client,
   ClientContract,
   Rental,
