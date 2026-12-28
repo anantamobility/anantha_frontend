@@ -15,6 +15,7 @@ type BatteriesTableSectionProps = {
   batteries: Battery[];
   search: string;
   onSearchChange: (value: string) => void;
+  onImportClick: () => void;
   onAddClick: () => void;
   onEdit: (row: Battery) => void;
   onInstall: (row: Battery) => void;
@@ -33,6 +34,7 @@ export function BatteriesTableSection({
   batteries,
   search,
   onSearchChange,
+  onImportClick,
   onAddClick,
   onEdit,
   onInstall,
@@ -116,9 +118,18 @@ export function BatteriesTableSection({
         description="Spare and installed battery assets. Install and remove write movement history."
         actions={
           canManageMasterData ? (
-            <button type="button" className="btn-primary" onClick={onAddClick}>
-              Add battery
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={onImportClick}
+              >
+                Import
+              </button>
+              <button type="button" className="btn-primary" onClick={onAddClick}>
+                Add battery
+              </button>
+            </div>
           ) : null
         }
       />

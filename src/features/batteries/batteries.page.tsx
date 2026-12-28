@@ -12,6 +12,7 @@ import {
 import { BatteriesTableSection } from "./components/BatteriesTableSection";
 import { BatteryFormDialog } from "./components/BatteryFormDialog";
 import { BatteryHistoryDialog } from "./components/BatteryHistoryDialog";
+import { BatteryImportDialog } from "./components/BatteryImportDialog";
 import { BatteryInstallDialog } from "./components/BatteryInstallDialog";
 import { BatteryRemoveDialog } from "./components/BatteryRemoveDialog";
 import { useBatteriesListQuery } from "./hooks/useBatteriesQuery";
@@ -21,6 +22,7 @@ export default function BatteriesPage() {
   const { canManageMasterData } = useRbac();
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<Battery | null>(null);
   const [form, setForm] = useState<BatteryFormState>(EMPTY_BATTERY_FORM);
   const [installTarget, setInstallTarget] = useState<Battery | null>(null);
@@ -85,6 +87,7 @@ export default function BatteriesPage() {
         batteries={batteries}
         search={search}
         onSearchChange={setSearch}
+        onImportClick={() => setImportOpen(true)}
         onAddClick={() => {
           setEditing(null);
           setForm(EMPTY_BATTERY_FORM);
@@ -153,6 +156,11 @@ export default function BatteriesPage() {
       <BatteryHistoryDialog
         battery={historyTarget}
         onClose={() => setHistoryTarget(null)}
+      />
+
+      <BatteryImportDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
       />
     </div>
   );

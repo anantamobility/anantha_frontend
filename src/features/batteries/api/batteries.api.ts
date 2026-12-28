@@ -1,4 +1,10 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
+import { sanitizeImportRows } from "@/features/shared/utils/importRows";
+import type {
+  BatteryImportCommitResponse,
+  BatteryImportRow,
+  BatteryImportValidateResponse,
+} from "./batteryImport.types";
 
 export type BatteryActiveMovement = {
   id: string;
@@ -78,6 +84,20 @@ export async function listBatteries() {
 export async function createBattery(payload: BatteryCreatePayload) {
   const response = await apiClient.post("/batteries", payload);
   return unwrapData<{ battery: Battery }>(response.data).battery;
+}
+
+export async function validateBatteryImport(rows: BatteryImportRow[]) {
+  const response = await apiClient.post("/batteries/import/validate", {
+    rows: sanitizeImportRows(rows),
+  });
+  return unwrapData<BatteryImportValidateResponse>(response.data);
+}
+
+export async function importBatteries(rows: BatteryImportRow[]) {
+  const response = await apiClient.post("/batteries/import", {
+    rows: sanitizeImportRows(rows),
+  });
+  return unwrapData<BatteryImportCommitResponse>(response.data);
 }
 
 export async function updateBattery(id: string, payload: BatteryUpdatePayload) {
