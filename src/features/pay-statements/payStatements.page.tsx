@@ -115,7 +115,6 @@ export default function PayStatementsPage() {
       | "CHEQUE"
       | "OTHER",
     referenceNumber: "",
-    notes: "",
   });
   const [statementDepositId, setStatementDepositId] = useState("");
   const [statementDepositLoading, setStatementDepositLoading] = useState(false);
@@ -821,7 +820,6 @@ export default function PayStatementsPage() {
                     setPayForm({
                       paymentMethod: "UPI",
                       referenceNumber: "",
-                      notes: "",
                     });
                     setPayOpen(true);
                   }}
@@ -850,7 +848,6 @@ export default function PayStatementsPage() {
                 payload: {
                   paymentMethod: payForm.paymentMethod,
                   referenceNumber: emptyToNull(payForm.referenceNumber),
-                  notes: emptyToNull(payForm.notes),
                 },
               });
               setPayOpen(false);
@@ -888,16 +885,6 @@ export default function PayStatementsPage() {
                   ...prev,
                   referenceNumber: e.target.value,
                 }))
-              }
-            />
-          </Field>
-          <Field label="Notes">
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={payForm.notes}
-              onChange={(e) =>
-                setPayForm((prev) => ({ ...prev, notes: e.target.value }))
               }
             />
           </Field>

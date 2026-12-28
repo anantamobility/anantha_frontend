@@ -20,6 +20,7 @@ type StaffTableSectionProps = {
   search: string;
   onSearchChange: (value: string) => void;
   onPageChange: (page: number) => void;
+  onImportClick: () => void;
   onAddClick: () => void;
   onEdit: (row: StaffMember) => void;
   onDelete: (id: string) => void;
@@ -34,6 +35,7 @@ export function StaffTableSection({
   search,
   onSearchChange,
   onPageChange,
+  onImportClick,
   onAddClick,
   onEdit,
   onDelete,
@@ -92,9 +94,18 @@ export function StaffTableSection({
         description="Operator accounts and HR profile — full staff record."
         actions={
           canManageMasterData ? (
-            <button type="button" className="btn-primary" onClick={onAddClick}>
-              Add staff
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={onImportClick}
+              >
+                Import
+              </button>
+              <button type="button" className="btn-primary" onClick={onAddClick}>
+                Add staff
+              </button>
+            </div>
           ) : null
         }
       />

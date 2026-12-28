@@ -87,7 +87,6 @@ export type PayStatementPaymentPayload = {
     | "OTHER";
   referenceNumber?: string | null;
   paidAt?: string;
-  notes?: string | null;
 };
 
 function idempotencyHeaders() {

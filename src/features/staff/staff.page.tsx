@@ -21,6 +21,7 @@ import {
 } from "@/features/shared/utils/formValues";
 import { getStaff, type StaffMember } from "./api/staff.api";
 import { StaffFormDialog } from "./components/StaffFormDialog";
+import { StaffImportDialog } from "./components/StaffImportDialog";
 import { StaffTableSection } from "./components/StaffTableSection";
 import { EMPTY_STAFF_FORM, type StaffFormState } from "./constants";
 import { useStaffListQuery } from "./hooks/useStaffQuery";
@@ -31,6 +32,7 @@ export default function StaffPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<StaffMember | null>(null);
   const [form, setForm] = useState<StaffFormState>(EMPTY_STAFF_FORM);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -177,6 +179,7 @@ export default function StaffPage() {
           setPage(1);
         }}
         onPageChange={setPage}
+        onImportClick={() => setImportOpen(true)}
         onAddClick={() => {
           setEditing(null);
           setForm(EMPTY_STAFF_FORM);
@@ -223,6 +226,7 @@ export default function StaffPage() {
         }}
       />
 
+      <StaffImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

@@ -49,7 +49,6 @@ export function PayStatementDetailDialog({
       | "CHEQUE"
       | "OTHER",
     referenceNumber: "",
-    notes: "",
   });
 
   const detail = detailQuery.data;
@@ -102,6 +101,25 @@ export function PayStatementDetailDialog({
               </p>
             </div>
 
+            {detail.paidAt ? (
+              <FormSection title="Payment">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <p>
+                    <span className="text-muted-foreground">Paid on:</span>{" "}
+                    {formatIstDate(detail.paidAt)}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Method:</span>{" "}
+                    {detail.paymentMethod || "—"}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Reference:</span>{" "}
+                    {detail.referenceNumber || "—"}
+                  </p>
+                </div>
+              </FormSection>
+            ) : null}
+
             <FormSection title="Lines">
               {(detail.lines ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">No lines.</p>
@@ -132,7 +150,6 @@ export function PayStatementDetailDialog({
                     setPayForm({
                       paymentMethod: "UPI",
                       referenceNumber: "",
-                      notes: "",
                     });
                     setPayOpen(true);
                   }}
@@ -161,7 +178,6 @@ export function PayStatementDetailDialog({
                 payload: {
                   paymentMethod: payForm.paymentMethod,
                   referenceNumber: emptyToNull(payForm.referenceNumber),
-                  notes: emptyToNull(payForm.notes),
                 },
               });
               setPayOpen(false);
@@ -199,16 +215,6 @@ export function PayStatementDetailDialog({
                   ...prev,
                   referenceNumber: e.target.value,
                 }))
-              }
-            />
-          </Field>
-          <Field label="Notes">
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={payForm.notes}
-              onChange={(e) =>
-                setPayForm((prev) => ({ ...prev, notes: e.target.value }))
               }
             />
           </Field>

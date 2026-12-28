@@ -1,5 +1,12 @@
 import { apiClient, unwrapData } from "@/features/shared/api/apiClient";
 import type { PaginatedListParams, PaginationMeta } from "@/features/shared/api/types";
+import { sanitizeImportRows } from "@/features/shared/utils/importRows";
+import { STAFF_IMPORT_DATE_FIELDS } from "../import/staffImportColumns";
+import type {
+  StaffImportCommitResponse,
+  StaffImportRow,
+  StaffImportValidateResponse,
+} from "./staffImport.types";
 
 export type StaffAddress = {
   line1?: string;
@@ -121,4 +128,18 @@ export async function updateStaff(id: string, payload: Partial<StaffUpdatePayloa
 
 export async function deleteStaff(id: string) {
   await apiClient.delete(`/staff/${id}`);
+}
+
+export async function validateStaffImport(rows: StaffImportRow[]) {
+  const response = await apiClient.post("/staff/import/validate", {
+    rows: sanitizeImportRows(rows, STAFF_IMPORT_DATE_FIELDS),
+  });
+  return unwrapData<StaffImportValidateResponse>(response.data);
+}
+
+export async function importStaff(rows: StaffImportRow[]) {
+  const response = await apiClient.post("/staff/import", {
+    rows: sanitizeImportRows(rows, STAFF_IMPORT_DATE_FIELDS),
+  });
+  return unwrapData<StaffImportCommitResponse>(response.data);
 }
