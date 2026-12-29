@@ -19,7 +19,7 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
   { field: "year", header: "Year", example: "2024", coerce: "number" },
   { field: "color", header: "Color", example: "White" },
   { field: "vin", header: "VIN", example: "MA1TA2ABCD1234567" },
-  { field: "acquiredAt", header: "Acquired At", example: "2024-01-15" },
+  { field: "acquiredAt", header: "Acquired At", example: "15-01-2024" },
   { field: "isActive", header: "Is Active", example: "true", coerce: "boolean" },
   {
     field: "batteryType",
@@ -52,28 +52,28 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
     example: "commercial",
   },
   { field: "ownershipType", header: "Ownership Type", example: "owned" },
-  { field: "dateOfPurchase", header: "Date of Purchase", example: "2024-01-01" },
-  { field: "dateOfDelivery", header: "Date of Delivery", example: "2024-01-10" },
+  { field: "dateOfPurchase", header: "Date of Purchase", example: "01-01-2024" },
+  { field: "dateOfDelivery", header: "Date of Delivery", example: "10-01-2024" },
   {
     field: "dateOfRegistration",
     header: "Date of Registration",
-    example: "2024-01-20",
+    example: "20-01-2024",
   },
   {
     field: "dateOfOperation",
     header: "Date of Operation",
-    example: "2024-02-01",
+    example: "01-02-2024",
   },
   {
     field: "warrantyStartDate",
     header: "Warranty Start",
-    example: "2024-01-01",
+    example: "01-01-2024",
   },
-  { field: "warrantyEndDate", header: "Warranty End", example: "2027-01-01" },
+  { field: "warrantyEndDate", header: "Warranty End", example: "01-01-2027" },
   {
     field: "telematicsExpiryDate",
     header: "Telematics Expiry",
-    example: "2026-12-31",
+    example: "31-12-2026",
   },
   { field: "loanProvider", header: "Loan Provider", example: "HDFC" },
   { field: "emiAmount", header: "EMI Amount", example: "15000", coerce: "number" },
@@ -83,7 +83,7 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
     example: "48",
     coerce: "number",
   },
-  { field: "emiDueDate", header: "EMI Due Date", example: "2024-02-05" },
+  { field: "emiDueDate", header: "EMI Due Date", example: "05-02-2024" },
   {
     field: "insurancePolicyNumber",
     header: "Insurance Policy Number",
@@ -102,12 +102,12 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
   {
     field: "insuranceValidFrom",
     header: "Insurance Valid From",
-    example: "2024-01-01",
+    example: "01-01-2024",
   },
   {
     field: "insuranceValidTo",
     header: "Insurance Valid To",
-    example: "2025-01-01",
+    example: "01-01-2025",
   },
   {
     field: "insurancePremiumAmount",
@@ -148,7 +148,7 @@ const VEHICLE_IMPORT_ALLOWED: Record<string, string> = {
 
 export function getVehicleImportAllowed(col: VehicleImportColumnDef): string {
   if (VEHICLE_IMPORT_ALLOWED[col.field]) return VEHICLE_IMPORT_ALLOWED[col.field];
-  if (VEHICLE_IMPORT_DATE_FIELDS.includes(col.field)) return "YYYY-MM-DD";
+  if (VEHICLE_IMPORT_DATE_FIELDS.includes(col.field)) return "DD-MM-YYYY";
   if (col.coerce === "boolean") return "true, false";
   if (col.coerce === "number") return "Number, 0 or more";
   return "Text";

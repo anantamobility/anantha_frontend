@@ -6,7 +6,7 @@ export type StaffImportColumnDef = {
   allowed?: string;
 };
 
-const DATE = "YYYY-MM-DD";
+const DATE = "DD-MM-YYYY";
 const PHONE = "7 to 15 digits, optional leading +";
 
 /** Columns for staff import template / file parsing (create-only). */
@@ -41,7 +41,7 @@ export const STAFF_IMPORT_COLUMNS: StaffImportColumnDef[] = [
     example: "",
     allowed: "Leave blank to generate automatically",
   },
-  { field: "dateOfBirth", header: "Date of Birth", example: "1992-04-10", allowed: DATE },
+  { field: "dateOfBirth", header: "Date of Birth", example: "10-04-1992", allowed: DATE },
   { field: "department", header: "Department", example: "Operations" },
   { field: "jobTitle", header: "Job Title", example: "Hub Supervisor" },
   {
@@ -83,11 +83,11 @@ export const STAFF_IMPORT_COLUMNS: StaffImportColumnDef[] = [
     allowed: PHONE,
   },
   { field: "anniversary", header: "Anniversary", example: "", allowed: DATE },
-  { field: "dateOfJoining", header: "Date of Joining", example: "2025-01-01", allowed: DATE },
+  { field: "dateOfJoining", header: "Date of Joining", example: "01-01-2025", allowed: DATE },
   {
     field: "probationEndDate",
     header: "Probation End Date",
-    example: "2025-06-30",
+    example: "30-06-2025",
     allowed: DATE,
   },
   {

@@ -69,34 +69,35 @@ export function omitEmptyImportFields<T extends Record<string, unknown>>(
   return out;
 }
 
-/** Best-effort normalize spreadsheet dates to YYYY-MM-DD for z.coerce.date(). */
+function toIsoDate(day: number, month: number, year: number): string | null {
+  if (year < 1000 || year > 9999) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Import dates are DD-MM-YYYY. Sends YYYY-MM-DD for z.coerce.date(). Invalid values are kept so the backend reports them. */
 export function normalizeImportDate(value: unknown): string | null {
   if (value === null || value === undefined || value === "") return null;
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
-  }
 
   const raw = String(value).trim();
   if (!raw) return null;
 
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
-    return raw.slice(0, 10);
+  // Why: earlier templates used YYYY-MM-DD; keep those files importable.
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+  if (iso) {
+    return toIsoDate(Number(iso[3]), Number(iso[2]), Number(iso[1])) ?? raw;
   }
 
-  const slash = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
-  if (slash) {
-    const month = Number(slash[1]);
-    const day = Number(slash[2]);
-    let year = Number(slash[3]);
-    if (year < 100) year += 2000;
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
-  }
-
-  const parsed = new Date(raw);
-  if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toISOString().slice(0, 10);
+  const dmy = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    return toIsoDate(Number(dmy[1]), Number(dmy[2]), Number(dmy[3])) ?? raw;
   }
 
   return raw;

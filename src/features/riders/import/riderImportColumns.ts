@@ -6,7 +6,7 @@ export type RiderImportColumnDef = {
   allowed?: string;
 };
 
-const DATE = "YYYY-MM-DD";
+const DATE = "DD-MM-YYYY";
 const PHONE = "7 to 15 digits, optional leading +";
 
 /** Columns for rider import template / file parsing (create-only). */
@@ -46,7 +46,7 @@ export const RIDER_IMPORT_COLUMNS: RiderImportColumnDef[] = [
   },
   { field: "hubCode", header: "Hub Code", example: "", allowed: "Existing hub code" },
   { field: "email", header: "Email", example: "ravi@example.com" },
-  { field: "dateOfBirth", header: "Date of Birth", example: "1995-01-15", allowed: DATE },
+  { field: "dateOfBirth", header: "Date of Birth", example: "15-01-1995", allowed: DATE },
   {
     field: "gender",
     header: "Gender",
@@ -80,20 +80,20 @@ export const RIDER_IMPORT_COLUMNS: RiderImportColumnDef[] = [
   {
     field: "medicalReportExpiryDate",
     header: "Medical Report Expiry",
-    example: "2026-12-31",
+    example: "31-12-2026",
     allowed: DATE,
   },
-  { field: "agreementDate", header: "Agreement Date", example: "2024-01-01", allowed: DATE },
+  { field: "agreementDate", header: "Agreement Date", example: "01-01-2024", allowed: DATE },
   {
     field: "policeVerificationValidUpto",
     header: "Police Verification Valid Upto",
-    example: "2026-06-30",
+    example: "30-06-2026",
     allowed: DATE,
   },
   {
     field: "backgroundVerificationExpiryDate",
     header: "BGV Expiry",
-    example: "2026-06-30",
+    example: "30-06-2026",
     allowed: DATE,
   },
   {
