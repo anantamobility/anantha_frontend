@@ -52,7 +52,7 @@ export type Vehicle = {
   statusChangedAt?: string | null;
   isActive: boolean;
   batteryType?: BatteryType | string | null;
-  batteryCapacity?: number | null;
+  batteryCapacity?: string | null;
   nominalRange?: number | null;
   chargingOptions?: string | null;
   chargerProvided?: boolean | null;

@@ -30,8 +30,7 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
   {
     field: "batteryCapacity",
     header: "Battery Capacity",
-    example: "40",
-    coerce: "number",
+    example: "40Ah",
   },
   {
     field: "nominalRange",
@@ -141,7 +140,7 @@ const VEHICLE_IMPORT_ALLOWED: Record<string, string> = {
   registrationNumber: "Up to 10 letters and digits, e.g. TS09AB1234",
   year: `Whole number from 1900 to ${new Date().getFullYear() + 1}`,
   batteryType: "SINGLE_BATTERY, DOUBLE_BATTERY",
-  batteryCapacity: "Whole number, 0 or more",
+  batteryCapacity: "Text, up to 50 characters",
   nominalRange: "Whole number, 0 or more",
   tenurePeriod: "Whole number of months, 0 or more",
 };

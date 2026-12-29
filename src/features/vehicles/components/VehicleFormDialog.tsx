@@ -190,8 +190,8 @@ export function VehicleFormDialog({
             </Field>
             <Field label="Battery capacity">
               <input
-                type="number"
                 className={inputClass}
+                maxLength={50}
                 value={form.batteryCapacity}
                 onChange={(e) => setField("batteryCapacity", e.target.value)}
               />

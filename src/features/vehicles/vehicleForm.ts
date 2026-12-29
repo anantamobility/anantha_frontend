@@ -99,8 +99,7 @@ export function vehicleToForm(vehicle: Vehicle): VehicleFormState {
     acquiredAt: toDateInput(vehicle.acquiredAt),
     isActive: vehicle.isActive,
     batteryType: asBatteryType(vehicle.batteryType),
-    batteryCapacity:
-      vehicle.batteryCapacity != null ? String(vehicle.batteryCapacity) : "",
+    batteryCapacity: vehicle.batteryCapacity ?? "",
     nominalRange: vehicle.nominalRange != null ? String(vehicle.nominalRange) : "",
     chargingOptions: vehicle.chargingOptions ?? "",
     chargerProvided:
@@ -153,7 +152,7 @@ export function vehicleFormToPayload(form: VehicleFormState): VehiclePayload {
     acquiredAt: emptyToDate(form.acquiredAt),
     isActive: form.isActive,
     batteryType: form.batteryType,
-    batteryCapacity: emptyToNumber(form.batteryCapacity),
+    batteryCapacity: emptyToNull(form.batteryCapacity),
     nominalRange: emptyToNumber(form.nominalRange),
     chargingOptions: emptyToNull(form.chargingOptions),
     chargerProvided:
