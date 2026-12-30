@@ -117,5 +117,8 @@ export function getRiderImportHeaderMap(): Map<string, string> {
     map.set(col.header.toLowerCase(), col.field);
     map.set(col.field.toLowerCase(), col.field);
   }
+  // Why: operational sheets label these columns Client and Hub, not Client Code and Hub Code.
+  map.set("client", "clientCode");
+  map.set("hub", "hubCode");
   return map;
 }
