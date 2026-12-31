@@ -62,8 +62,8 @@ export default function RidersPage() {
   const riderToForm = (detail: Rider): RiderFormState => ({
     fullName: detail.fullName,
     riderCode: detail.riderCode ?? "",
-    phoneNumber: detail.user?.phoneNumber ?? "",
-    email: detail.user?.email ?? "",
+    phoneNumber: detail.phoneNumber ?? "",
+    email: detail.email ?? "",
     dateOfBirth: toDateInput(detail.dateOfBirth),
     gender: (detail.gender as RiderFormState["gender"]) || "",
     emergencyContactName: detail.emergencyContactName ?? "",
@@ -82,7 +82,7 @@ export default function RidersPage() {
     branch: detail.branch ?? "",
     bankIfsc: detail.bankIfsc ?? "",
     rentalType: (detail.rentalType as "B2C" | "B2B") || "B2C",
-    b2cMode: (detail.b2cMode as RiderFormState["b2cMode"]) || "AML_RIDER",
+    b2cMode: "INDIVIDUAL_RIDER",
     b2bRiderMgmt:
       (detail.b2bRiderMgmt as RiderFormState["b2bRiderMgmt"]) || "CLIENT_MANAGED",
     clientId: detail.clientId ?? "",
@@ -117,11 +117,13 @@ export default function RidersPage() {
     clientId:
       form.rentalType === "B2B" ? emptyToNull(form.clientId) : null,
     hubId: emptyToNull(form.hubId),
+    phoneNumber: form.phoneNumber.trim(),
+    email: emptyToNull(form.email),
   });
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!editing && !isExactTenDigitPhone(form.phoneNumber)) {
+    if (!isExactTenDigitPhone(form.phoneNumber)) {
       notifyError("Phone number must be exactly 10 digits");
       return;
     }
@@ -152,7 +154,6 @@ export default function RidersPage() {
       await createMutation.mutateAsync({
         ...profilePayload(),
         phoneNumber: form.phoneNumber.trim(),
-        email: emptyToNull(form.email),
       });
     }
     setFormOpen(false);
@@ -206,9 +207,6 @@ export default function RidersPage() {
         editing={editing}
         form={form}
         onFormChange={setForm}
-        onEditingUserUpdated={(user) =>
-          setEditing((prev) => (prev ? { ...prev, user } : prev))
-        }
         hubsQuery={hubsQuery}
         clientsQuery={clientsQuery}
         loading={createMutation.isPending || updateMutation.isPending}

@@ -1017,7 +1017,7 @@ export function RentalDetailDialog({
                 depositId={depositQuery.data?.deposit?.id ?? ""}
                 canWrite={canWrite}
                 rentalType={detail.rentalType}
-                b2cMode={detail.b2cMode}
+                b2bRiderMgmt={detail.b2bRiderMgmt}
                 rentalStatus={detail.status}
               />
             ) : null}

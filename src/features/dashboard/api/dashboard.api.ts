@@ -35,7 +35,6 @@ export type RentalStatusSummary = {
   };
   b2c: {
     total: number;
-    amlRider: number;
     individualRider: number;
   };
 };

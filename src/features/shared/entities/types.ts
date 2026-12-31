@@ -92,6 +92,8 @@ export type Rider = {
   id: string;
   userId?: string;
   fullName: string;
+  phoneNumber?: string | null;
+  email?: string | null;
   riderCode?: string | null;
   status: string;
   statusChangedAt?: string | null;

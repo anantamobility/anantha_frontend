@@ -23,7 +23,7 @@ export type RentalDepositPayload = {
 
 export type CreateRentalPayload = {
   rentalType: "B2C" | "B2B";
-  b2cMode?: "AML_RIDER" | "INDIVIDUAL_RIDER" | null;
+  b2cMode?: "INDIVIDUAL_RIDER" | null;
   b2bRiderMgmt?: "CLIENT_MANAGED" | "AML_MANAGED" | null;
   clientId?: string | null;
   riderId: string;

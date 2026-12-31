@@ -39,16 +39,13 @@ export type RiderCreatePayload = {
   branch?: string | null;
   bankIfsc?: string | null;
   rentalType: "B2C" | "B2B";
-  b2cMode?: "AML_RIDER" | "INDIVIDUAL_RIDER" | null;
+  b2cMode?: "INDIVIDUAL_RIDER" | null;
   b2bRiderMgmt?: "CLIENT_MANAGED" | "AML_MANAGED" | null;
   clientId?: string | null;
   hubId?: string | null;
 };
 
-export type RiderUpdatePayload = Omit<
-  RiderCreatePayload,
-  "phoneNumber" | "email"
->;
+export type RiderUpdatePayload = Partial<RiderCreatePayload>;
 
 export type RiderStatusPayload = {
   status: "ONBOARDING" | "ACTIVE" | "SUSPENDED" | "INACTIVE" | "TERMINATED";
@@ -81,7 +78,7 @@ export async function createRider(payload: RiderCreatePayload) {
   return unwrapData<{ rider: Rider }>(response.data).rider;
 }
 
-export async function updateRider(id: string, payload: Partial<RiderUpdatePayload>) {
+export async function updateRider(id: string, payload: RiderUpdatePayload) {
   const response = await apiClient.patch(`/riders/${id}`, payload);
   return unwrapData<{ rider: Rider }>(response.data).rider;
 }

@@ -50,7 +50,7 @@ export function RidersTableSection({
       {
         id: "phone",
         header: "Phone",
-        cell: (row) => row.user?.phoneNumber ?? "—",
+        cell: (row) => row.phoneNumber ?? "—",
       },
       { id: "type", header: "Type", cell: (row) => row.rentalType },
       { id: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },

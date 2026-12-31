@@ -208,9 +208,6 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                    AML rider · {rentals.b2c.amlRider}
-                  </span>
                   <span className="rounded-md bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
                     Individual · {rentals.b2c.individualRider}
                   </span>

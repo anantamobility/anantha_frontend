@@ -30,7 +30,7 @@ export const RIDER_IMPORT_COLUMNS: RiderImportColumnDef[] = [
     field: "b2cMode",
     header: "B2C Mode",
     example: "INDIVIDUAL_RIDER",
-    allowed: "AML_RIDER, INDIVIDUAL_RIDER (required for B2C, blank for B2B)",
+    allowed: "INDIVIDUAL_RIDER (required for B2C, blank for B2B)",
   },
   {
     field: "b2bRiderMgmt",
@@ -39,12 +39,12 @@ export const RIDER_IMPORT_COLUMNS: RiderImportColumnDef[] = [
     allowed: "CLIENT_MANAGED, AML_MANAGED (required for B2B, blank for B2C)",
   },
   {
-    field: "clientCode",
-    header: "Client Code",
-    example: "",
-    allowed: "Existing client code (required for B2B)",
+    field: "clientName",
+    header: "Client",
+    example: "BigBasket",
+    allowed: "Existing client name (required for B2B)",
   },
-  { field: "hubCode", header: "Hub Code", example: "", allowed: "Existing hub code" },
+  { field: "hubName", header: "Hub", example: "Guntur", allowed: "Existing hub name" },
   { field: "email", header: "Email", example: "ravi@example.com" },
   { field: "dateOfBirth", header: "Date of Birth", example: "15-01-1995", allowed: DATE },
   {
@@ -117,8 +117,10 @@ export function getRiderImportHeaderMap(): Map<string, string> {
     map.set(col.header.toLowerCase(), col.field);
     map.set(col.field.toLowerCase(), col.field);
   }
-  // Why: operational sheets label these columns Client and Hub, not Client Code and Hub Code.
-  map.set("client", "clientCode");
-  map.set("hub", "hubCode");
+  // Why: older templates used Client Code / Hub Code; the API now looks up names.
+  map.set("client code", "clientName");
+  map.set("hub code", "hubName");
+  map.set("clientcode", "clientName");
+  map.set("hubcode", "hubName");
   return map;
 }

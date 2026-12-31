@@ -7,7 +7,6 @@ import {
   FormSection,
   inputClass,
 } from "@/features/shared/components/common";
-import { AccountAdminSection } from "@/features/shared/users/AccountAdminSection";
 import type { AddressForm } from "@/features/shared/utils/formValues";
 import { formatMoney } from "@/features/shared/utils/money";
 import type { RiderFormState } from "../constants";
@@ -23,7 +22,6 @@ type RiderFormDialogProps = {
   editing: Rider | null;
   form: RiderFormState;
   onFormChange: React.Dispatch<React.SetStateAction<RiderFormState>>;
-  onEditingUserUpdated: (user: NonNullable<Rider["user"]>) => void;
   hubsQuery: HubListQuery;
   clientsQuery: ClientListQuery;
   loading: boolean;
@@ -36,7 +34,6 @@ export function RiderFormDialog({
   editing,
   form,
   onFormChange,
-  onEditingUserUpdated,
   hubsQuery,
   clientsQuery,
   loading,
@@ -52,26 +49,6 @@ export function RiderFormDialog({
       title={editing ? "Edit rider" : "Create rider"}
       onClose={onClose}
     >
-      {editing?.user ? (
-        <div className="mb-4">
-          <AccountAdminSection
-            user={editing.user}
-            roles={[]}
-            showRoleChange={false}
-            showStatusChange={false}
-            onUserUpdated={(next) =>
-              onEditingUserUpdated({
-                id: next.id,
-                email: next.email,
-                phoneNumber: next.phoneNumber,
-                status: next.status,
-                role: next.role,
-              })
-            }
-          />
-        </div>
-      ) : null}
-
       <form className="space-y-4" onSubmit={onSubmit}>
         <FormSection title="Identity">
           <Field label="Full name *">
@@ -93,37 +70,30 @@ export function RiderFormDialog({
             </Field>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Rider code is auto-generated on create. Login role is always RIDER.
+              Rider code is auto-generated on create.
             </p>
           )}
-          {!editing ? (
-            <>
-              <Field label="Phone *">
-                <input
-                  className={inputClass}
-                  value={form.phoneNumber}
-                  onChange={(e) =>
-                    onFormChange((p) => ({ ...p, phoneNumber: e.target.value }))
-                  }
-                  inputMode="numeric"
-                  maxLength={10}
-                  pattern="[0-9]{10}"
-                  title="Exactly 10 digits"
-                  required
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Login password defaults to this phone number until reset.
-                </p>
-              </Field>
-              <Field label="Email">
-                <input
-                  className={inputClass}
-                  value={form.email}
-                  onChange={(e) => onFormChange((p) => ({ ...p, email: e.target.value }))}
-                />
-              </Field>
-            </>
-          ) : null}
+          <Field label="Phone *">
+            <input
+              className={inputClass}
+              value={form.phoneNumber}
+              onChange={(e) =>
+                onFormChange((p) => ({ ...p, phoneNumber: e.target.value }))
+              }
+              inputMode="numeric"
+              maxLength={10}
+              pattern="[0-9]{10}"
+              title="Exactly 10 digits"
+              required
+            />
+          </Field>
+          <Field label="Email">
+            <input
+              className={inputClass}
+              value={form.email}
+              onChange={(e) => onFormChange((p) => ({ ...p, email: e.target.value }))}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date of birth">
               <input
@@ -226,23 +196,7 @@ export function RiderFormDialog({
               <option value="B2B">B2B</option>
             </select>
           </Field>
-          {form.rentalType === "B2C" ? (
-            <Field label="B2C mode">
-              <select
-                className={inputClass}
-                value={form.b2cMode}
-                onChange={(e) =>
-                  onFormChange((p) => ({
-                    ...p,
-                    b2cMode: e.target.value as RiderFormState["b2cMode"],
-                  }))
-                }
-              >
-                <option value="AML_RIDER">AML rider</option>
-                <option value="INDIVIDUAL_RIDER">Individual rider</option>
-              </select>
-            </Field>
-          ) : (
+          {form.rentalType === "B2B" ? (
             <>
               <Field label="B2B rider management">
                 <select
@@ -278,7 +232,7 @@ export function RiderFormDialog({
                 </select>
               </Field>
             </>
-          )}
+          ) : null}
           <Field label="Hub">
             <select
               className={inputClass}

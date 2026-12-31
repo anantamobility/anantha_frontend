@@ -33,17 +33,13 @@ type Props = {
 
 function classificationLabel(form: RentalCreateFormState) {
   if (form.rentalType === "B2C") {
-    return `B2C · ${form.b2cMode === "INDIVIDUAL_RIDER" ? "Individual" : "AML rider"}`;
+    return "B2C · Individual";
   }
   return `B2B · ${form.b2bRiderMgmt === "AML_MANAGED" ? "AML managed" : "Client managed"}`;
 }
 
 function asRentalType(value: string): "B2C" | "B2B" {
   return value === "B2B" ? "B2B" : "B2C";
-}
-
-function asB2cMode(value: string | null | undefined): "AML_RIDER" | "INDIVIDUAL_RIDER" {
-  return value === "INDIVIDUAL_RIDER" ? "INDIVIDUAL_RIDER" : "AML_RIDER";
 }
 
 function asB2bRiderMgmt(
@@ -108,8 +104,7 @@ export function RentalFormDialog({
       riderId: rider.id,
       rentalType,
       depositAmount: "",
-      b2cMode:
-        rentalType === "B2C" ? asB2cMode(rider.b2cMode) : prev.b2cMode,
+      b2cMode: "INDIVIDUAL_RIDER",
       b2bRiderMgmt:
         rentalType === "B2B"
           ? asB2bRiderMgmt(rider.b2bRiderMgmt)
@@ -155,9 +150,7 @@ export function RentalFormDialog({
               {activeRiders.map((rider) => (
                 <option key={rider.id} value={rider.id}>
                   {rider.fullName}
-                  {rider.user?.phoneNumber
-                    ? ` · ${rider.user.phoneNumber}`
-                    : ""}
+                  {rider.phoneNumber ? ` · ${rider.phoneNumber}` : ""}
                 </option>
               ))}
             </select>
@@ -214,23 +207,7 @@ export function RentalFormDialog({
                   <option value="B2B">B2B</option>
                 </select>
               </Field>
-              {form.rentalType === "B2C" ? (
-                <Field label="B2C mode">
-                  <select
-                    className={inputClass}
-                    value={form.b2cMode}
-                    onChange={(event) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        b2cMode: asB2cMode(event.target.value),
-                      }))
-                    }
-                  >
-                    <option value="AML_RIDER">AML rider</option>
-                    <option value="INDIVIDUAL_RIDER">Individual rider</option>
-                  </select>
-                </Field>
-              ) : (
+              {form.rentalType === "B2B" ? (
                 <Field label="B2B rider management">
                   <select
                     className={inputClass}
@@ -246,7 +223,7 @@ export function RentalFormDialog({
                     <option value="AML_MANAGED">AML managed</option>
                   </select>
                 </Field>
-              )}
+              ) : null}
               {form.rentalType === "B2B" ? (
                 <Field label="Client">
                   <select

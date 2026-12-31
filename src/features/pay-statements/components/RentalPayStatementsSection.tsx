@@ -30,7 +30,7 @@ type RentalPayStatementsSectionProps = {
   depositId: string;
   canWrite: boolean;
   rentalType: string;
-  b2cMode?: string | null;
+  b2bRiderMgmt?: string | null;
   rentalStatus: string;
 };
 
@@ -41,7 +41,7 @@ export function RentalPayStatementsSection({
   depositId,
   canWrite,
   rentalType,
-  b2cMode,
+  b2bRiderMgmt,
   rentalStatus,
 }: RentalPayStatementsSectionProps) {
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -91,13 +91,14 @@ export function RentalPayStatementsSection({
     [],
   );
 
-  const canGenerate = rentalType === "B2C" && b2cMode === "AML_RIDER";
+  const canGenerate =
+    rentalType === "B2B" && b2bRiderMgmt === "AML_MANAGED";
 
   if (!canGenerate && statements.length === 0) {
     return (
       <FormSection title="Pay statements">
         <p className="text-sm text-muted-foreground">
-          Pay statements are only generated for AML rider rentals.
+          Pay statements are only generated for B2B AML-managed rentals.
         </p>
       </FormSection>
     );

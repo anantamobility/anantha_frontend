@@ -63,6 +63,15 @@ apiClient.interceptors.response.use(
       _retry?: boolean;
     };
     const status = error.response?.status;
+    const message = (error.response?.data as { message?: string } | undefined)?.message;
+
+    // Why: a token from the previous API host is rejected as 403 by the current
+    // host. Clear the stale session so the next sign-in uses the new API.
+    if (status === 403 && message === "Invalid token or internal error") {
+      handlers.setAccessToken(null);
+      handlers.onAuthFailure();
+      return Promise.reject(error);
+    }
 
     if (status === 401 && original && !original._retry) {
       original._retry = true;

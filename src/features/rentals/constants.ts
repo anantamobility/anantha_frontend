@@ -1,6 +1,6 @@
 export const EMPTY_CREATE = {
   rentalType: "B2C" as "B2C" | "B2B",
-  b2cMode: "AML_RIDER" as "AML_RIDER" | "INDIVIDUAL_RIDER",
+  b2cMode: "INDIVIDUAL_RIDER" as const,
   b2bRiderMgmt: "CLIENT_MANAGED" as "CLIENT_MANAGED" | "AML_MANAGED",
   clientId: "",
   riderId: "",
