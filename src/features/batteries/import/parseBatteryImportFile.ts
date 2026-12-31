@@ -13,10 +13,21 @@ function cellText(value: unknown): string {
   return String(value).trim();
 }
 
-function normalizeActive(text: string): string | boolean {
+function normalizeActive(value: unknown): string | boolean | null {
+  if (value === null || value === undefined || value === "") return null;
+  // Why: Excel stores Is Active as a boolean. Keep that boolean for z.boolean().
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (value === 1) return true;
+    if (value === 0) return false;
+    return String(value);
+  }
+
+  const text = String(value).trim();
+  if (!text) return null;
   const raw = text.toLowerCase();
-  if (["true", "1", "yes", "y"].includes(raw)) return true;
-  if (["false", "0", "no", "n"].includes(raw)) return false;
+  if (["true", "1", "yes", "y", "active"].includes(raw)) return true;
+  if (["false", "0", "no", "n", "inactive"].includes(raw)) return false;
   return text;
 }
 
@@ -37,9 +48,12 @@ function toImportRows(
       for (const [key, value] of Object.entries(row)) {
         const field = fieldFor(key);
         if (!field) continue;
+        if (field === "isActive") {
+          normalized[field] = normalizeActive(value);
+          continue;
+        }
         const text = cellText(value);
-        if (!text) normalized[field] = null;
-        else normalized[field] = field === "isActive" ? normalizeActive(text) : text;
+        normalized[field] = text ? text : null;
       }
       return normalized;
     })
