@@ -160,10 +160,11 @@ export function RiderImportDialog({ open, onClose }: RiderImportDialogProps) {
           Create-only import. Required:{" "}
           <span className="font-medium text-foreground">Full Name</span>,{" "}
           <span className="font-medium text-foreground">Phone Number</span>,{" "}
-          <span className="font-medium text-foreground">Rental Type</span>. B2C
-          needs B2C Mode; B2B needs B2B Rider Mgmt + Client. Rider code and
-          security deposit are set by the server. Status is ONBOARDING. Max 500
-          rows.
+          <span className="font-medium text-foreground">Rental Type</span>, and{" "}
+          <span className="font-medium text-foreground">Hub</span> (existing hub
+          name). B2C needs B2C Mode; B2B needs B2B Rider Mgmt + Client. Rider
+          code and security deposit are set by the server. Status is ONBOARDING.
+          Max 500 rows.
         </p>
 
         <div className="flex flex-wrap gap-2">

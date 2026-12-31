@@ -14,6 +14,12 @@ export const VEHICLE_IMPORT_COLUMNS: VehicleImportColumnDef[] = [
     required: true,
     example: "TS09AB1234",
   },
+  {
+    field: "hubName",
+    header: "Hub",
+    required: true,
+    example: "Guntur",
+  },
   { field: "make", header: "Make", example: "Ather" },
   { field: "model", header: "Model", example: "450X" },
   { field: "year", header: "Year", example: "2024", coerce: "number" },
@@ -138,6 +144,7 @@ export const VEHICLE_IMPORT_DATE_FIELDS = [
 
 const VEHICLE_IMPORT_ALLOWED: Record<string, string> = {
   registrationNumber: "Up to 10 letters and digits, e.g. TS09AB1234",
+  hubName: "Existing hub name",
   year: `Whole number from 1900 to ${new Date().getFullYear() + 1}`,
   batteryType: "SINGLE_BATTERY, DOUBLE_BATTERY",
   batteryCapacity: "Text, up to 50 characters",
@@ -159,6 +166,8 @@ export function getVehicleImportHeaderMap(): Map<string, string> {
     map.set(col.header.toLowerCase(), col.field);
     map.set(col.field.toLowerCase(), col.field);
   }
+  // Why: the operational sheet labels this column Hub; the API looks up hub names.
+  map.set("hub name", "hubName");
   return map;
 }
 

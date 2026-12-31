@@ -122,7 +122,7 @@ export function VehiclesTableSection({
     <>
       <PageHeader
         title="Vehicles"
-        description="Fleet inventory. New vehicles start unassigned until a hub assignment."
+        description="Fleet inventory. Imported vehicles are assigned from the Hub name. Manually created vehicles start unassigned until a hub assignment."
         actions={
           canManageMasterData ? (
             <div className="flex flex-wrap items-center gap-2">

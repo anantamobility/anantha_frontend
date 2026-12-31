@@ -44,7 +44,13 @@ export const RIDER_IMPORT_COLUMNS: RiderImportColumnDef[] = [
     example: "BigBasket",
     allowed: "Existing client name (required for B2B)",
   },
-  { field: "hubName", header: "Hub", example: "Guntur", allowed: "Existing hub name" },
+  {
+    field: "hubName",
+    header: "Hub",
+    required: true,
+    example: "Guntur",
+    allowed: "Existing hub name",
+  },
   { field: "email", header: "Email", example: "ravi@example.com" },
   { field: "dateOfBirth", header: "Date of Birth", example: "15-01-1995", allowed: DATE },
   {
