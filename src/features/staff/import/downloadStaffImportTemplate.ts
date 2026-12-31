@@ -38,11 +38,31 @@ export function downloadStaffImportTemplateCsv(): void {
   triggerDownload(blob, "staff-import-template.csv");
 }
 
+const TEXT_HEADERS = new Set([
+  "Phone Number",
+  "Alternate Phone",
+  "Emergency Contact Phone",
+  "Aadhar Number",
+  "Bank Account Number",
+  "Address Postal Code",
+]);
+
 export async function downloadStaffImportTemplateXlsx(): Promise<void> {
   // Why: defer xlsx until the user requests an Excel template (web.dev reduce unused JS).
   const XLSX = await import("xlsx");
   const [headers, exampleRow] = buildTemplateRows();
   const worksheet = XLSX.utils.aoa_to_sheet([headers, exampleRow]);
+  // Why: Excel turns 12-digit Aadhaar and account numbers into scientific notation.
+  headers.forEach((header, columnIndex) => {
+    if (!TEXT_HEADERS.has(header)) return;
+    const address = XLSX.utils.encode_cell({ r: 1, c: columnIndex });
+    const value = worksheet[address]?.v;
+    worksheet[address] = {
+      t: "s",
+      v: value == null ? "" : String(value),
+      z: "@",
+    };
+  });
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Template");
   XLSX.utils.book_append_sheet(

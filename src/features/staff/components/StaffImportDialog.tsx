@@ -162,8 +162,9 @@ export function StaffImportDialog({ open, onClose }: StaffImportDialogProps) {
           <span className="font-medium text-foreground">Gender</span>,{" "}
           <span className="font-medium text-foreground">Phone Number</span>,{" "}
           <span className="font-medium text-foreground">Role</span> (SUPERVISOR
-          or ADMIN). Leave Employee Code blank to generate it. The initial
-          password is the phone number. Max 500 rows.
+          or ADMIN). Hub uses the hub name. Leave Employee Code blank to
+          generate it. Dates are DD-MM-YYYY. The initial password is the phone
+          number. Max 500 rows.
         </p>
 
         <div className="flex flex-wrap gap-2">

@@ -34,7 +34,12 @@ export const STAFF_IMPORT_COLUMNS: StaffImportColumnDef[] = [
     allowed: "SUPERVISOR, ADMIN (only an admin can assign ADMIN)",
   },
   { field: "email", header: "Email", example: "anita@example.com" },
-  { field: "hubCode", header: "Hub Code", example: "", allowed: "Existing hub code" },
+  {
+    field: "hubName",
+    header: "Hub",
+    example: "Guntur",
+    allowed: "Existing hub name",
+  },
   {
     field: "employeeCode",
     header: "Employee Code",
@@ -116,5 +121,10 @@ export function getStaffImportHeaderMap(): Map<string, string> {
     map.set(col.header.toLowerCase(), col.field);
     map.set(col.field.toLowerCase(), col.field);
   }
+  // Why: older templates labeled this column Hub Code; lookup is by hub name.
+  map.set("hub name", "hubName");
+  map.set("hubname", "hubName");
+  map.set("hub code", "hubName");
+  map.set("hubcode", "hubName");
   return map;
 }
