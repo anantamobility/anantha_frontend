@@ -73,6 +73,7 @@ export function RentalFormDialog({
   const selectedRateCard =
     rateCards.find((c) => c.id === form.rateCardId) ?? null;
   const selectedRider = riders.find((r) => r.id === form.riderId) ?? null;
+  const selectedHub = hubs.find((hub) => hub.id === form.hubId) ?? null;
 
   const riderLocked = Boolean(form.riderId);
   const depositAmount = moneyNumber(form.depositAmount);
@@ -89,6 +90,7 @@ export function RentalFormDialog({
         ...prev,
         riderId: "",
         clientId: prev.rentalType === "B2C" ? "" : prev.clientId,
+        hubId: "",
         depositAmount: "",
       }));
       return;
@@ -112,6 +114,8 @@ export function RentalFormDialog({
       // Why: B2C must never carry a client UUID into create.
       clientId:
         rentalType === "B2C" ? "" : (rider.clientId ?? prev.clientId),
+      // Why: the rider already has a hub, and create rejects a different hub.
+      hubId: rider.hubId ?? "",
       // Why: rate card must match rental type; clear when type changes.
       rateCardId: rateCardFits(
         rateCards.find((c) => c.id === prev.rateCardId),
@@ -174,12 +178,15 @@ export function RentalFormDialog({
                 </p>
               ) : null}
               <p className="text-muted-foreground">
+                Hub: {selectedHub?.name ?? (form.hubId || "—")}
+              </p>
+              <p className="text-muted-foreground">
                 Security deposit:{" "}
                 {formatMoney(selectedRider?.securityDepositAmount)}
               </p>
               <p className="text-xs text-muted-foreground">
-                Classification and deposit come from the rider. Change them on
-                Riders, not here.
+                Classification, hub, and deposit come from the rider. Change them
+                on Riders, not here.
               </p>
             </div>
           ) : (
@@ -264,12 +271,19 @@ export function RentalFormDialog({
                   hubId: event.target.value,
                 }))
               }
-              disabled={hubsLoading}
+              disabled={hubsLoading || riderLocked}
               required
             >
               <option value="">
-                {hubsLoading ? "Loading hubs…" : "Select hub"}
+                {hubsLoading
+                  ? "Loading hubs…"
+                  : riderLocked
+                    ? "Rider has no hub"
+                    : "Select hub"}
               </option>
+              {form.hubId && !hubs.some((hub) => hub.id === form.hubId) ? (
+                <option value={form.hubId}>Assigned hub</option>
+              ) : null}
               {hubs.map((hub) => (
                 <option key={hub.id} value={hub.id}>
                   {hub.name}

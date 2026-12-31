@@ -70,6 +70,10 @@ export default function RentalsPage() {
       notifyError("Client is required for B2B rentals");
       return;
     }
+    if (!form.hubId.trim()) {
+      notifyError("Rider has no hub assigned");
+      return;
+    }
     const receivedNow = moneyNumber(form.depositAmount);
     if (receivedNow < 0) {
       notifyError("Deposit amount cannot be negative");
